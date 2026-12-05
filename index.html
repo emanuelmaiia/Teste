@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regra dos 4 Passos · Quinzenal</title>
+<style>
+:root{
+  --bg:#f4f5f8;--card:#fff;--ink:#1c2230;--muted:#6b7385;--line:#e3e6ed;
+  --accent:#3b6cf6;--good:#16a374;--warn:#d99100;--bad:#e0484d;--r:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{font-size:18px;margin:0;font-weight:700}
+header small{color:#aab2c5}
+.nav{display:flex;align-items:center;gap:8px}
+.nav b{min-width:210px;text-align:center}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:10px}
+button:hover{filter:brightness(.97)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:inherit;border-color:#4a5266}
+button.danger{color:var(--bad)}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:18px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.04);border:1px solid var(--line)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 14px}
+.span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-6{grid-column:span 6}.span-4{grid-column:span 4}
+@media(max-width:860px){.span-8,.span-6,.span-4{grid-column:span 12}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi span{display:block;color:var(--muted);font-size:12px}
+.kpi strong{font-size:20px}
+.bar{height:10px;background:#edf0f5;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.bar i.over{background:var(--bad)}
+.bar i.ok{background:var(--good)}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;border-radius:0;padding:7px 14px}
+.seg button.on{background:var(--ink);color:#fff}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.t-expense{background:#fde8e8;color:#a52a2e}
+.t-invest{background:#e3f6ee;color:#0d7d58}
+.t-reserve{background:#e6edff;color:#2446b8}
+.empty{color:var(--muted);padding:14px 0}
+.grid-year{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;cursor:pointer;background:#fff}
+.cell.cur{outline:2px solid var(--accent)}
+.cell.good{border-color:var(--good);background:#eefaf5}
+.cell.mid{border-color:var(--warn);background:#fff8e6}
+.cell.bad{border-color:var(--bad);background:#fdf0f0}
+.cell strong{display:block;font-size:13px}
+.hist{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:180px}
+.hcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.hcol .stack{width:100%;max-width:56px;height:100%;display:flex;flex-direction:column-reverse;justify-content:flex-start;position:relative}
+.hcol .capline{position:absolute;left:-4px;right:-4px;border-top:2px dashed var(--ink)}
+.hcol .sp{background:var(--accent);border-radius:6px 6px 0 0;width:100%}
+.hcol .sp.over{background:var(--bad)}
+.catrow{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.warn{color:var(--bad);font-size:13px;margin-top:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+details summary{cursor:pointer;font-weight:600;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Regra dos 4 Passos</h1>
+    <small>Controle quinzenal · valores em US$ · dados salvos neste navegador</small>
+  </div>
+  <div class="nav">
+    <button id="prev" title="Quinzena anterior">‹</button>
+    <b id="periodLabel"></b>
+    <button id="next" title="Próxima quinzena">›</button>
+    <button id="today" class="ghost">Hoje</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- RESUMO DA QUINZENA -->
+  <section class="card span-8">
+    <h2>Quinzena em foco</h2>
+    <div class="kpis" id="kpis"></div>
+    <div id="fnBars" style="margin-top:18px"></div>
+    <div class="note" id="fnNote"></div>
+  </section>
+
+  <!-- PROJEÇÃO / PATRIMÔNIO -->
+  <section class="card span-4">
+    <h2>Passo 1 · Patrimônio</h2>
+    <div id="patrimony"></div>
+  </section>
+
+  <!-- NOVO LANÇAMENTO -->
+  <section class="card span-4">
+    <h2>Novo lançamento</h2>
+    <form id="entryForm">
+      <div class="seg" id="typeSeg">
+        <button type="button" data-type="expense" class="on">Despesa</button>
+        <button type="button" data-type="invest">Investimento</button>
+        <button type="button" data-type="reserve">Reserva</button>
+      </div>
+      <div class="row">
+        <label>Valor (US$)<input name="amount" type="number" step="0.01" min="0" required></label>
+        <label>Data<input name="date" type="date" required></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>Descrição<input name="desc" maxlength="80" placeholder="Ex.: mercado"></label>
+        <label>Categoria<input name="category" list="catList" maxlength="30" placeholder="Ex.: Alimentação"></label>
+      </div>
+      <datalist id="catList"></datalist>
+      <div style="margin-top:14px;display:flex;gap:8px">
+        <button class="primary" type="submit">Adicionar</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- DESPESAS POR CATEGORIA -->
+  <section class="card span-4">
+    <h2>Despesas por categoria</h2>
+    <div id="categories"></div>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="card span-8">
+    <h2>Últimas 6 quinzenas · gasto x teto</h2>
+    <div class="hist" id="hist"></div>
+    <div class="note">Linha tracejada = teto de gastos da quinzena.</div>
+  </section>
+
+  <!-- LANÇAMENTOS -->
+  <section class="card span-12">
+    <h2>Lançamentos da quinzena</h2>
+    <div class="tabs" id="filterTabs">
+      <button data-f="all" class="on">Todos</button>
+      <button data-f="expense">Despesas</button>
+      <button data-f="invest">Investimentos</button>
+      <button data-f="reserve">Reserva</button>
+    </div>
+    <div id="entries"></div>
+  </section>
+
+  <!-- PROGRESSO DO ANO -->
+  <section class="card span-12">
+    <h2 id="yearTitle">Progresso do ano</h2>
+    <div class="grid-year" id="year"></div>
+    <div class="note">Verde = gastou até o teto e investiu a meta. Amarelo = uma das metas faltou. Vermelho = estourou o teto ou não investiu nada. Clique numa quinzena para abri-la.</div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="card span-12">
+    <details id="settingsBox">
+      <summary>Ajustes: pagamento, saldos e percentuais</summary>
+      <form id="settingsForm">
+        <h2>Renda e saldos de hoje</h2>
+        <div class="row">
+          <label>Valor de cada pagamento (US$)<input name="pay" type="number" step="0.01" min="0"></label>
+          <label>Já investido hoje (US$)<input name="investNow" type="number" step="0.01" min="0"></label>
+          <label>Reserva de emergência hoje (US$)<input name="reserveNow" type="number" step="0.01" min="0"></label>
+        </div>
+        <p class="note">Quinzena 1 = dias 1 a 15. Quinzena 2 = dia 16 ao fim do mês. São dois pagamentos por mês.</p>
+
+        <h2 style="margin-top:18px">Percentuais de cada pagamento</h2>
+        <div class="row">
+          <label>Investir (%)<input name="pInvest" type="number" step="1" min="0" max="100"></label>
+          <label>Gastar, no máximo (%)<input name="pSpend" type="number" step="1" min="0" max="100"></label>
+          <label>Guardar na reserva (%)<input name="pReserve" type="number" step="1" min="0" max="100"></label>
+        </div>
+        <div id="pctCheck" class="note"></div>
+
+        <h2 style="margin-top:18px">Metas de patrimônio e rendimento</h2>
+        <div class="row">
+          <label>Meta principal (× salário mensal)<input name="multTarget" type="number" step="1" min="1"></label>
+          <label>Meta otimista (× salário mensal)<input name="multOpt" type="number" step="1" min="1"></label>
+          <label>Rendimento esperado (% ao ano)<input name="yield" type="number" step="0.1" min="0"></label>
+        </div>
+        <p class="note">Usado só na projeção do passo 1. Deixe 0 para não contar rendimentos.</p>
+
+        <h2 style="margin-top:18px">Reserva de emergência</h2>
+        <div class="row">
+          <label>Meses de reserva<input name="resMonths" type="number" step="1" min="0"></label>
+          <label>Calcular sobre
+            <select name="resBase">
+              <option value="spend">Despesas do mês (teto × 2 quinzenas)</option>
+              <option value="salary">Salário mensal (renda variável)</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" type="submit">Salvar ajustes</button>
+          <button type="button" id="exportBtn">Exportar backup (JSON)</button>
+          <button type="button" id="importBtn">Importar backup</button>
+          <input type="file" id="importFile" accept="application/json" hidden>
+          <button type="button" id="resetBtn" class="danger">Apagar tudo</button>
+        </div>
+      </form>
+    </details>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- Estado e persistência ---------- */
+  const KEY = "regra4passos-v3";
+  const DEFAULT = {
+    settings: {
+      pay: 0, investNow: 0, reserveNow: 0,
+      pInvest: 20, pSpend: 50, pReserve: 10,
+      multTarget: 200, multOpt: 120,
+      yield: 0, resMonths: 6, resBase: "spend"
+    },
+    entries: []
+  };
+
+  let state = load();
+  let viewKey = null; // definida no início, depois que as utilidades existem
+  let filter = "all";
+  let entryType = "expense";
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return structuredClone(DEFAULT);
+      const data = JSON.parse(raw);
+      return {
+        settings: { ...DEFAULT.settings, ...(data.settings || {}) },
+        entries: Array.isArray(data.entries) ? data.entries : []
+      };
+    } catch { return structuredClone(DEFAULT); }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  /* ---------- Utilidades ---------- */
+  const money = v => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(v || 0);
+  const pct = v => (Math.round((v || 0) * 10) / 10).toLocaleString("pt-BR") + "%";
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad = n => String(n).padStart(2, "0");
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+  // chave "AAAA-MM-h" (h = 1 ou 2)
+  function fnKeyOf(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${y}-${pad(m)}-${d <= 15 ? 1 : 2}`;
+  }
+  function parseKey(k) { const [y, m, h] = k.split("-").map(Number); return { y, m, h }; }
+  function shiftKey(k, delta) {
+    let { y, m, h } = parseKey(k);
+    for (let i = 0; i < Math.abs(delta); i++) {
+      if (delta > 0) { if (h === 1) h = 2; else { h = 1; m++; if (m > 12) { m = 1; y++; } } }
+      else { if (h === 2) h = 1; else { h = 2; m--; if (m < 1) { m = 12; y--; } } }
+    }
+    return `${y}-${pad(m)}-${h}`;
+  }
+  function keyLabel(k) {
+    const { y, m, h } = parseKey(k);
+    return `Quinzena ${h} · ${MESES[m - 1]}/${y}`;
+  }
+  function keyRange(k) {
+    const { y, m, h } = parseKey(k);
+    const last = new Date(y, m, 0).getDate();
+    return h === 1 ? `1 a 15 de ${MESES[m - 1]}` : `16 a ${last} de ${MESES[m - 1]}`;
+  }
+
+  /* ---------- Cálculos ---------- */
+  function plan() {
+    const s = state.settings;
+    const pay = Number(s.pay) || 0;
+    return {
+      pay,
+      invest: pay * s.pInvest / 100,
+      spend: pay * s.pSpend / 100,
+      reserve: pay * s.pReserve / 100,
+      free: pay * (100 - s.pInvest - s.pSpend - s.pReserve) / 100
+    };
+  }
+  function sumOf(key, type) {
+    return state.entries
+      .filter(e => e.type === type && fnKeyOf(e.date) === key)
+      .reduce((a, e) => a + Number(e.amount), 0);
+  }
+  function sumAll(type) {
+    return state.entries.filter(e => e.type === type).reduce((a, e) => a + Number(e.amount), 0);
+  }
+  function totals() {
+    const s = state.settings;
+    const investedTotal = (Number(s.investNow) || 0) + sumAll("invest");
+    const reserveTotal = (Number(s.reserveNow) || 0) + sumAll("reserve");
+    return { invested: investedTotal, reserve: reserveTotal, patrimony: investedTotal + reserveTotal };
+  }
+  function reserveGoal() {
+    const p = plan();
+    const base = state.settings.resBase === "salary" ? 2 * p.pay : 2 * p.spend;
+    return (Number(state.settings.resMonths) || 0) * base;
+  }
+  // meses até atingir a meta de patrimônio, aportando o investimento mensal e rendendo
+  function monthsToTarget(current, target, monthly, annualPct) {
+    const R = target - current;
+    if (R <= 0) return 0;
+    const r = Math.pow(1 + (Number(annualPct) || 0) / 100, 1 / 12) - 1;
+    if (r === 0) return monthly > 0 ? R / monthly : Infinity;
+    const a = monthly / r;
+    const num = target + a, den = current + a;
+    if (den <= 0 || num / den <= 0) return Infinity;
+    return Math.log(num / den) / Math.log(1 + r);
+  }
+  function fmtDuration(months) {
+    if (!isFinite(months)) return "nunca, com os números atuais";
+    const y = Math.floor(months / 12), m = Math.ceil(months % 12);
+    if (y === 0) return `${m} mês(es)`;
+    return `${y} ano(s) e ${m} mês(es)`;
+  }
+  function statusOf(key) {
+    const p = plan();
+    const spent = sumOf(key, "expense"), invested = sumOf(key, "invest");
+    const hasEntries = state.entries.some(e => fnKeyOf(e.date) === key);
+    if (!hasEntries && p.pay === 0) return "none";
+    if (spent > p.spend + 1e-9 || (p.invest > 0 && invested === 0 && hasEntries)) return "bad";
+    if (p.invest > 0 && invested + 1e-9 < p.invest) return "mid";
+    if (spent <= p.spend + 1e-9) return "good";
+    return "mid";
+  }
+
+  /* ---------- Renderização ---------- */
+  function bar(value, max, label, rightLabel) {
+    const ratio = max > 0 ? value / max : 0;
+    const width = Math.min(ratio * 100, 100);
+    const cls = ratio > 1 ? "over" : ratio >= 1 ? "ok" : "";
+    return `<div class="meta"><span>${label}</span><span>${rightLabel}</span></div>
+            <div class="bar"><i class="${cls}" style="width:${width}%"></i></div>`;
+  }
+
+  function renderPeriod() {
+    document.getElementById("periodLabel").textContent = keyLabel(viewKey);
+    document.getElementById("fnNote").textContent = `${keyRange(viewKey)} · Salário mensal de referência: ${money(plan().pay * 2)}`;
+  }
+
+  function renderSummary() {
+    const p = plan();
+    const spent = sumOf(viewKey, "expense");
+    const invested = sumOf(viewKey, "invest");
+    const reserved = sumOf(viewKey, "reserve");
+    const left = p.pay - spent - invested - reserved;
+
+    document.getElementById("kpis").innerHTML = `
+      <div class="kpi"><span>Pagamento</span><strong>${money(p.pay)}</strong></div>
+      <div class="kpi"><span>Gasto</span><strong>${money(spent)}</strong><div class="note">teto ${money(p.spend)}</div></div>
+      <div class="kpi"><span>Investido</span><strong>${money(invested)}</strong><div class="note">meta ${money(p.invest)}</div></div>
+      <div class="kpi"><span>Reserva</span><strong>${money(reserved)}</strong><div class="note">meta ${money(p.reserve)}</div></div>
+      <div class="kpi"><span>Sobra livre</span><strong style="color:${left < 0 ? "var(--bad)" : "inherit"}">${money(left)}</strong><div class="note">prevista ${money(p.free)}</div></div>`;
+
+    document.getElementById("fnBars").innerHTML =
+      bar(spent, p.spend, "Gasto x teto", `${money(spent)} de ${money(p.spend)}`) +
+      `<div style="height:10px"></div>` +
+      bar(invested, p.invest, "Investimento x meta", `${money(invested)} de ${money(p.invest)}`) +
+      `<div style="height:10px"></div>` +
+      bar(reserved, p.reserve, "Reserva x meta", `${money(reserved)} de ${money(p.reserve)}`);
+  }
+
+  function renderPatrimony() {
+    const s = state.settings;
+    const salary = plan().pay * 2;
+    const t = totals();
+    const targetMain = salary * s.multTarget;
+    const targetOpt = salary * s.multOpt;
+    const monthlyInvest = plan().invest * 2;
+    const mainMonths = monthsToTarget(t.patrimony, targetMain, monthlyInvest, s.yield);
+    const optMonths = monthsToTarget(t.patrimony, targetOpt, monthlyInvest, s.yield);
+    const rg = reserveGoal();
+    const rgNow = t.reserve;
+
+    document.getElementById("patrimony").innerHTML = `
+      <div class="kpi" style="margin-bottom:12px"><span>Patrimônio (investido + reserva)</span><strong>${money(t.patrimony)}</strong></div>
+      ${bar(t.patrimony, targetMain, `Meta principal (${s.multTarget}×)`, `${money(targetMain)}`)}
+      <div class="note">Faltam ${money(Math.max(targetMain - t.patrimony, 0))} · ${fmtDuration(mainMonths)} no ritmo atual</div>
+      <div style="height:12px"></div>
+      ${bar(t.patrimony, targetOpt, `Meta otimista (${s.multOpt}×)`, `${money(targetOpt)}`)}
+      <div class="note">${fmtDuration(optMonths)} no ritmo atual</div>
+      <div style="height:12px"></div>
+      ${bar(rgNow, rg, `Reserva de emergência (${s.resMonths} meses)`, `${money(rg)}`)}
+      <div class="note">Base: ${s.resBase === "salary" ? "salário mensal" : "teto de gastos mensal"}. Aporte mensal previsto em investimento: ${money(monthlyInvest)}${s.yield > 0 ? ` · rendimento ${s.yield}% a.a.` : ""}.</div>`;
+  }
+
+  function renderCategories() {
+    const map = {};
+    state.entries.filter(e => e.type === "expense" && fnKeyOf(e.date) === viewKey)
+      .forEach(e => { const c = e.category || "Sem categoria"; map[c] = (map[c] || 0) + Number(e.amount); });
+    const rows = Object.entries(map).sort((a, b) => b[1] - a[1]);
+    const el = document.getElementById("categories");
+    if (!rows.length) { el.innerHTML = `<div class="empty">Nenhuma despesa nesta quinzena.</div>`; return; }
+    const max = rows[0][1];
+    el.innerHTML = rows.map(([c, v]) => `
+      <div class="catrow">
+        <span>${esc(c)}</span>
+        <div class="bar" style="margin:0"><i style="width:${(v / max) * 100}%"></i></div>
+        <span class="num" style="text-align:right">${money(v)}</span>
+      </div>`).join("");
+  }
+
+  function renderHistory() {
+    const p = plan();
+    const keys = [];
+    for (let i = 5; i >= 0; i--) keys.push(shiftKey(viewKey, -i));
+    const max = Math.max(p.spend * 1.2, ...keys.map(k => sumOf(k, "expense")), 1);
+    document.getElementById("hist").innerHTML = keys.map(k => {
+      const v = sumOf(k, "expense");
+      const h = (v / max) * 100, capH = (p.spend / max) * 100;
+      const { h: hh, m } = parseKey(k);
+      return `<div class="hcol">
+        <div class="stack">
+          <div class="sp ${v > p.spend ? "over" : ""}" style="height:${h}%"></div>
+          <div class="capline" style="bottom:${capH}%"></div>
+        </div>
+        <div style="margin-top:6px;text-align:center">${money(v)}<br>${hh}ª · ${MESES[m - 1]}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function renderEntries() {
+    const list = state.entries
+      .filter(e => fnKeyOf(e.date) === viewKey && (filter === "all" || e.type === filter))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const el = document.getElementById("entries");
+    if (!list.length) { el.innerHTML = `<div class="empty">Nenhum lançamento aqui.</div>`; return; }
+    const names = { expense: "Despesa", invest: "Investimento", reserve: "Reserva" };
+    el.innerHTML = `<table>
+      <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th><th></th></tr></thead>
+      <tbody>${list.map(e => `
+        <tr>
+          <td>${e.date.split("-").reverse().slice(0, 2).join("/")}</td>
+          <td><span class="tag t-${e.type}">${names[e.type]}</span></td>
+          <td>${esc(e.desc) || "<span class='note'>—</span>"}</td>
+          <td>${esc(e.category)}</td>
+          <td class="num">${money(e.amount)}</td>
+          <td class="num"><button class="danger" data-del="${e.id}" title="Excluir">✕</button></td>
+        </tr>`).join("")}
+      </tbody></table>`;
+  }
+
+  function renderYear() {
+    const { y } = parseKey(viewKey);
+    document.getElementById("yearTitle").textContent = `Progresso do ano ${y}`;
+    const p = plan();
+    const cells = [];
+    for (let m = 1; m <= 12; m++) for (let h = 1; h <= 2; h++) {
+      const k = `${y}-${pad(m)}-${h}`;
+      const st = statusOf(k);
+      const spent = sumOf(k, "expense"), inv = sumOf(k, "invest");
+      let cls = "";
+      if (st === "good") cls = "good"; else if (st === "mid") cls = "mid"; else if (st === "bad") cls = "bad";
+      cells.push(`<div class="cell ${cls} ${k === viewKey ? "cur" : ""}" data-key="${k}">
+        <strong>${h}ª · ${MESES[m - 1]}</strong>
+        gasto ${money(spent)}<br>investido ${money(inv)}
+      </div>`);
+    }
+    document.getElementById("year").innerHTML = cells.join("");
+  }
+
+  function renderCatList() {
+    const cats = [...new Set(state.entries.map(e => e.category).filter(Boolean))].sort();
+    document.getElementById("catList").innerHTML = cats.map(c => `<option value="${esc(c)}">`).join("");
+  }
+
+  function renderSettingsForm() {
+    const f = document.getElementById("settingsForm");
+    for (const [k, v] of Object.entries(state.settings)) {
+      if (f.elements[k]) f.elements[k].value = v;
+    }
+    checkPct();
+  }
+
+  function checkPct() {
+    const f = document.getElementById("settingsForm");
+    const sum = ["pInvest", "pSpend", "pReserve"].reduce((a, k) => a + (Number(f.elements[k].value) || 0), 0);
+    const el = document.getElementById("pctCheck");
+    el.innerHTML = sum > 100
+      ? `<span class="warn">Investir + gastar + reserva somam ${sum}%. Precisa ficar em até 100%.</span>`
+      : `Investir + gastar + reserva = ${sum}%. Sobra livre: ${100 - sum}%.`;
+  }
+
+  function renderAll() {
+    renderPeriod();
+    renderSummary();
+    renderPatrimony();
+    renderCategories();
+    renderHistory();
+    renderEntries();
+    renderYear();
+    renderCatList();
+  }
+
+  /* ---------- Feedback ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  /* ---------- Eventos ---------- */
+  document.getElementById("prev").onclick = () => { viewKey = shiftKey(viewKey, -1); renderAll(); };
+  document.getElementById("next").onclick = () => { viewKey = shiftKey(viewKey, 1); renderAll(); };
+  document.getElementById("today").onclick = () => { viewKey = fnKeyOf(todayISO()); renderAll(); };
+
+  document.getElementById("year").onclick = e => {
+    const c = e.target.closest("[data-key]");
+    if (c) { viewKey = c.dataset.key; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  };
+
+  document.getElementById("typeSeg").onclick = e => {
+    const b = e.target.closest("[data-type]");
+    if (!b) return;
+    entryType = b.dataset.type;
+    document.querySelectorAll("#typeSeg button").forEach(x => x.classList.toggle("on", x === b));
+  };
+
+  document.getElementById("entryForm").onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const amount = Number(f.amount.value);
+    if (!(amount > 0)) { toast("Informe um valor maior que zero."); return; }
+    const entry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      type: entryType,
+      amount: Math.round(amount * 100) / 100,
+      date: f.date.value || todayISO(),
+      desc: f.desc.value.trim(),
+      category: f.category.value.trim()
+    };
+    state.entries.push(entry);
+    save();
+    viewKey = fnKeyOf(entry.date);
+    f.amount.value = ""; f.desc.value = "";
+    toast("Lançamento adicionado.");
+    renderAll();
+  };
+  document.querySelector("#entryForm input[name=date]").value = todayISO();
+
+  document.getElementById("filterTabs").onclick = e => {
+    const b = e.target.closest("[data-f]");
+    if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll("#filterTabs button").forEach(x => x.classList.toggle("on", x === b));
+    renderEntries();
+  };
+
+  document.getElementById("entries").onclick = e => {
+    const b = e.target.closest("[data-del]");
+    if (!b) return;
+    if (!confirm("Excluir este lançamento?")) return;
+    state.entries = state.entries.filter(x => x.id !== b.dataset.del);
+    save(); renderAll(); toast("Lançamento excluído.");
+  };
+
+  const sForm = document.getElementById("settingsForm");
+  sForm.addEventListener("input", checkPct);
+  sForm.onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    const s = state.settings;
+    for (const k of ["pay", "investNow", "reserveNow", "pInvest", "pSpend", "pReserve", "multTarget", "multOpt", "yield", "resMonths"]) {
+      s[k] = Math.max(0, Number(f.elements[k].value) || 0);
+    }
+    s.resBase = f.elements.resBase.value;
+    const sum = s.pInvest + s.pSpend + s.pReserve;
+    if (sum > 100) { toast("Percentuais somam mais de 100%. Ajuste antes de salvar."); return; }
+    save(); renderAll(); toast("Ajustes salvos.");
+  };
+
+  document.getElementById("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `regra4passos-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+  document.getElementById("importFile").onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data.settings || !Array.isArray(data.entries)) throw new Error();
+      state = { settings: { ...DEFAULT.settings, ...data.settings }, entries: data.entries };
+      save(); renderSettingsForm(); renderAll(); toast("Backup importado.");
+    } catch { toast("Arquivo de backup inválido."); }
+    e.target.value = "";
+  };
+
+  document.getElementById("resetBtn").onclick = () => {
+    if (!confirm("Apagar todos os lançamentos e ajustes deste navegador? Isso não pode ser desfeito.")) return;
+    state = structuredClone(DEFAULT);
+    save(); renderSettingsForm(); renderAll(); toast("Dados apagados.");
+  };
+
+  /* ---------- Início ---------- */
+  viewKey = fnKeyOf(todayISO());
+  renderSettingsForm();
+  renderAll();
+  if (state.settings.pay === 0) document.getElementById("settingsBox").open = true;
+})();
+</script>
+</body>
+</html>
