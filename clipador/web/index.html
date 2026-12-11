@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipador · vídeos próprios</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--ink:#1c2230;--muted:#6b7385;--line:#e3e6ed;--accent:#3b6cf6;--bad:#e0484d;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:920px;margin:0 auto;padding:24px;display:grid;gap:18px}
+h1{margin:0;font-size:22px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 12px}
+.sub{color:var(--muted);margin:4px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);flex:1;min-width:180px}
+input[type=number]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;width:100%}
+.check{display:flex;gap:8px;align-items:center;margin:14px 0 4px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:10px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{margin-top:12px;color:var(--ink);min-height:1.4em}
+.status.err{color:var(--bad)}
+progress{width:100%;margin-top:8px}
+.empty{color:var(--muted)}
+.item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.out{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}
+.out video{width:200px;border-radius:10px;background:#000}
+@media(max-width:600px){.out{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Clipador</h1>
+    <p class="sub">Para vídeos seus ou que você tem direito de usar. Tudo roda no seu navegador: o vídeo não sai do seu computador.</p>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <label class="field">Vídeo<input id="file" type="file" accept="video/*"></label>
+      <label class="field">Logo (PNG com transparência, opcional)<input id="logoFile" type="file" accept="image/png,image/webp"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="field">Quantos cortes<input id="clips" type="number" value="4" min="1" max="10"></label>
+      <label class="field">Duração de cada corte (segundos)<input id="length" type="number" value="30" min="5" max="90"></label>
+    </div>
+    <label class="check"><input id="rights" type="checkbox"> Confirmo que tenho direito de usar e publicar este vídeo.</label>
+    <div class="row" style="margin-top:14px">
+      <button id="analyze" class="primary">1. Analisar</button>
+      <button id="generate" class="primary" disabled>2. Gerar cortes</button>
+    </div>
+    <div id="status" class="status"></div>
+    <progress id="prog" value="0" max="100" hidden></progress>
+  </section>
+
+  <section class="card">
+    <h2>Trechos sugeridos</h2>
+    <div id="candidates" class="empty">Envie um vídeo e clique em Analisar.</div>
+  </section>
+
+  <section class="card">
+    <h2>Cortes prontos</h2>
+    <div id="outputs" class="empty">Nenhum corte gerado ainda.</div>
+  </section>
+</main>
+
+<video id="v" playsinline preload="auto" hidden></video>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const v = $("v");
+  const W = 1080, H = 1920, STEP = 5, SCENE_STEP = 2, SCENE_LIMIT = 0.12;
+
+  let file = null, fileURL = null, logoImg = null;
+  let scan = null;   // { dur, rms, cuts }
+  let cands = [];
+  let dl = null;     // namespace de downloads (null = indisponível)
+
+  // Download é opcional: se o visualizador não permitir, a página só não mostra o botão.
+  if (window.claude && typeof window.claude.use === "function") {
+    Promise.resolve(window.claude.use("downloads"))
+      .then(d => { dl = d || null; })
+      .catch(() => { dl = null; });
+  }
+
+  function status(msg, err) {
+    const el = $("status");
+    el.textContent = msg;
+    el.className = "status" + (err ? " err" : "");
+  }
+  function busy(on) {
+    $("analyze").disabled = on;
+    $("generate").disabled = on || !cands.length;
+  }
+  function progress(p) {
+    const el = $("prog");
+    el.hidden = p == null;
+    if (p != null) el.value = p;
+  }
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+  function esperarMetadados() {
+    if (v.readyState >= 1) return Promise.resolve();
+    return new Promise(res => v.addEventListener("loadedmetadata", res, { once: true }));
+  }
+  function seek(t) {
+    return new Promise(res => {
+      const feito = () => { v.removeEventListener("seeked", feito); res(); };
+      v.addEventListener("seeked", feito);
+      v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05));
+    });
+  }
+
+  $("file").addEventListener("change", e => {
+    file = e.target.files[0] || null;
+    if (!file) return;
+    if (fileURL) URL.revokeObjectURL(fileURL);
+    fileURL = URL.createObjectURL(file);
+    v.src = fileURL;
+    scan = null; cands = [];
+    $("candidates").textContent = "Clique em Analisar.";
+    $("candidates").className = "empty";
+    $("generate").disabled = true;
+    status("Vídeo carregado.");
+  });
+
+  $("logoFile").addEventListener("change", e => {
+    const f = e.target.files[0];
+    if (!f) { logoImg = null; return; }
+    const img = new Image();
+    img.onload = () => { logoImg = img; status("Logo carregada."); };
+    img.onerror = () => status("Não consegui abrir a logo.", true);
+    img.src = URL.createObjectURL(f);
+  });
+
+  // RMS por segundo do áudio. Se o navegador não conseguir decodificar, devolve null.
+  async function energiaAudio(dur) {
+    try {
+      const buf = await file.arrayBuffer();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const ab = await ctx.decodeAudioData(buf);
+      await ctx.close();
+      const canal = ab.getChannelData(0), sr = ab.sampleRate;
+      const out = new Float32Array(Math.ceil(dur) + 1);
+      for (let s = 0; s < out.length; s++) {
+        const a = Math.floor(s * sr), b = Math.min(canal.length, Math.floor((s + 1) * sr));
+        let soma = 0;
+        for (let i = a; i < b; i++) soma += canal[i] * canal[i];
+        out[s] = b > a ? Math.sqrt(soma / (b - a)) : 0;
+      }
+      return out;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Mudanças de cena: compara miniaturas de 2 em 2 segundos.
+  async function cortesDeCena(dur, onProgress) {
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 36;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    const cortes = [];
+    let anterior = null;
+    for (let t = 0; t < dur; t += SCENE_STEP) {
+      await seek(t);
+      g.drawImage(v, 0, 0, 64, 36);
+      const px = g.getImageData(0, 0, 64, 36).data;
+      const cinza = new Float32Array(64 * 36);
+      for (let i = 0; i < cinza.length; i++) cinza[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 765;
+      if (anterior) {
+        let diff = 0;
+        for (let i = 0; i < cinza.length; i++) diff += Math.abs(cinza[i] - anterior[i]);
+        if (diff / cinza.length > SCENE_LIMIT) cortes.push(t);
+      }
+      anterior = cinza;
+      onProgress(t / dur);
+    }
+    return cortes;
+  }
+
+  function pontuar(dur, rms, cuts, len) {
+    const max = rms ? Math.max(...rms, 1e-6) : 1;
+    const lista = [];
+    for (let ini = 0; ini + len <= dur; ini += STEP) {
+      let audio = 0;
+      if (rms) {
+        const a = Math.floor(ini), b = Math.min(rms.length, Math.ceil(ini + len));
+        let soma = 0;
+        for (let s = a; s < b; s++) soma += rms[s] / max;
+        audio = soma / Math.max(1, b - a);
+      }
+      const movimento = cuts.filter(t => t >= ini && t < ini + len).length;
+      lista.push({ ini, score: audio + 0.1 * movimento });
+    }
+    lista.sort((x, y) => y.score - x.score);
+    return lista;
+  }
+
+  function escolher(lista, n, len) {
+    const cont = [];
+    for (const c of lista) {
+      if (cont.length === n) break;
+      if (cont.every(e => Math.abs(e.ini - c.ini) >= len)) cont.push(c);
+    }
+    return cont.sort((x, y) => x.ini - y.ini);
+  }
+
+  function renderCands() {
+    const el = $("candidates");
+    el.innerHTML = "";
+    if (!cands.length) { el.className = "empty"; el.textContent = "Nenhum trecho cabe na duração pedida."; return; }
+    el.className = "";
+    for (const c of cands) {
+      const linha = document.createElement("div");
+      linha.className = "item";
+      const a = document.createElement("span");
+      a.textContent = `${mmss(c.ini)} até ${mmss(c.ini + Number($("length").value))}`;
+      const b = document.createElement("span");
+      b.className = "empty";
+      b.textContent = `força ${c.score.toFixed(2)}`;
+      linha.append(a, b);
+      el.append(linha);
+    }
+  }
+
+  $("analyze").addEventListener("click", async () => {
+    if (!file) return status("Envie um vídeo primeiro.", true);
+    if (!$("rights").checked) return status("Marque a confirmação de direitos antes de analisar.", true);
+    const len = Number($("length").value), n = Number($("clips").value);
+    busy(true);
+    try {
+      await esperarMetadados();
+      const dur = v.duration;
+      if (!isFinite(dur) || dur < len) throw new Error("O vídeo é menor que a duração pedida.");
+      status("Lendo o áudio...");
+      const rms = await energiaAudio(dur);
+      if (!rms) status("Não consegui ler o áudio. Análise só por cenas.");
+      status("Procurando mudanças de cena...");
+      progress(0);
+      const cuts = await cortesDeCena(dur, p => progress(p * 100));
+      progress(null);
+      scan = { dur, rms, cuts };
+      cands = escolher(pontuar(dur, rms, cuts, len), n, len);
+      renderCands();
+      status(cands.length ? `Pronto: ${cands.length} trechos sugeridos. Revise e clique em Gerar cortes.` : "Nenhum trecho encontrado.", !cands.length);
+    } catch (e) {
+      status("Erro na análise: " + e.message, true);
+    } finally {
+      progress(null);
+      busy(false);
+    }
+  });
+
+  // Grava o trecho tocando o vídeo e desenhando cada quadro já em 9:16 com a logo.
+  async function gravarCorte(ini, len) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const g = canvas.getContext("2d");
+    const sw = v.videoHeight * 9 / 16, sx = (v.videoWidth - sw) / 2;
+    const stream = canvas.captureStream(30);
+    try { v.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) { /* sem áudio */ }
+    const mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const partes = [];
+    rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+
+    await seek(ini);
+    v.muted = false;
+    await v.play();
+    rec.start(1000);
+    const t0 = performance.now();
+    await new Promise(res => {
+      const quadro = () => {
+        if ((performance.now() - t0) / 1000 >= len || v.ended) return res();
+        g.drawImage(v, sx, 0, sw, v.videoHeight, 0, 0, W, H);
+        if (logoImg) {
+          const lw = 240, lh = logoImg.height * lw / logoImg.width;
+          g.drawImage(logoImg, W - lw - 48, 48, lw, lh);
+        }
+        requestAnimationFrame(quadro);
+      };
+      quadro();
+    });
+    v.pause();
+    const parado = new Promise(r => { rec.onstop = r; });
+    rec.stop();
+    await parado;
+    const tipo = mime.split(";")[0] || "video/webm";
+    return { blob: new Blob(partes, { type: tipo }), ext: tipo === "video/mp4" ? "mp4" : "webm" };
+  }
+
+  function adicionarSaida(num, ini, len, resultado) {
+    const el = $("outputs");
+    if (el.classList.contains("empty")) { el.className = ""; el.textContent = ""; }
+    const linha = document.createElement("div");
+    linha.className = "out";
+    const video = document.createElement("video");
+    video.controls = true;
+    video.src = URL.createObjectURL(resultado.blob);
+    const info = document.createElement("div");
+    const titulo = document.createElement("strong");
+    const nome = `corte_${String(num).padStart(2, "0")}_${Math.round(ini)}s.${resultado.ext}`;
+    titulo.textContent = nome;
+    const det = document.createElement("p");
+    det.className = "empty";
+    det.textContent = `De ${mmss(ini)}, ${len}s, ${(resultado.blob.size / 1048576).toFixed(1)} MB`;
+    info.append(titulo, det);
+    if (dl) {
+      const btn = document.createElement("button");
+      btn.textContent = "Baixar";
+      btn.addEventListener("click", async () => {
+        try {
+          await dl.save({ filename: nome, data: resultado.blob });
+        } catch (e) {
+          status("Download não concluído: " + (e && e.message ? e.message : "cancelado"), true);
+        }
+      });
+      info.append(btn);
+    } else {
+      const aviso = document.createElement("p");
+      aviso.className = "empty";
+      aviso.textContent = "Download indisponível neste visualizador. Clique com o botão direito no vídeo e use Salvar vídeo como.";
+      info.append(aviso);
+    }
+    linha.append(video, info);
+    el.append(linha);
+  }
+
+  $("generate").addEventListener("click", async () => {
+    if (!cands.length) return;
+    const len = Number($("length").value);
+    busy(true);
+    try {
+      for (let k = 0; k < cands.length; k++) {
+        const ini = cands[k].ini;
+        status(`Gravando corte ${k + 1} de ${cands.length} (${mmss(ini)})...`);
+        progress((k / cands.length) * 100);
+        const res = await gravarCorte(ini, len);
+        adicionarSaida(k + 1, ini, len, res);
+      }
+      progress(100);
+      status(`Pronto: ${cands.length} cortes gerados. Revise antes de publicar.`);
+    } catch (e) {
+      status("Erro ao gravar: " + e.message, true);
+    } finally {
+      progress(null);
+      busy(false);
+    }
+  });
+})();
+</script>
+</body>
+</html>
