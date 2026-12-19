@@ -120,13 +120,20 @@ details.mes[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
 .mes-t{flex:1;min-width:0}.mes-t small,.mes-falta{display:block}.mes-falta{font-style:normal;color:var(--ouro);font-weight:600;font-size:14px;margin-top:2px}.mes-t b{display:block;font:600 19px/1.2 var(--titulo)}.mes-t small{color:#c3cce3;font-size:14px}
 details.mes[open] > .lista-q{margin-top:10px}
 .q-det{border-top:1px solid var(--linha);margin-top:16px;padding-top:14px}
-.tiles-q{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.tiles-q div{background:#f4f1e7;border-radius:12px;padding:10px 12px}.tiles-q small{display:block;font-size:13px;color:var(--suave)}.tiles-q b{font-size:17px}
+.res-q{display:grid;gap:2px;max-width:520px}
+.lin-q{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linha)}
+.lin-q span:first-child{color:var(--suave)}.lin-q b{text-align:right;font-size:17px}
+.lin-q.total span:first-child{color:var(--texto);font-weight:600}.lin-q.total b{font-size:20px}
+.lin-q input{width:100%;padding:9px 10px 9px 24px;border:1px solid var(--linha);border-radius:10px;background:#fff;text-align:right}
+.dest-q{font-size:14px;color:var(--suave);margin:8px 0 0}
 .contas{display:grid;gap:8px}
-.conta{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:#fff}
-.conta input{width:22px;height:22px;accent-color:#2f7a4c;margin:0}
-.conta label{cursor:pointer}.conta .nm{display:block;font-weight:600}.conta label small{display:block;font-size:13px;color:var(--suave)}
-.conta.paga{background:#eef6f0;border-color:#cfe6d6}.conta.paga .nm{text-decoration:line-through;color:var(--suave)}
+.conta{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:center;padding:8px 8px 8px 14px;border:1px solid var(--linha);border-radius:12px;background:#fff}
+.conta .nm{font-weight:600}.conta .nm small{display:block;font-weight:400;font-size:13px;color:var(--suave)}
+.mk{width:44px;height:44px;border-radius:12px;border:1px solid var(--linha);background:#fff;font-size:20px;color:var(--suave)}
+.mk.sim[aria-pressed=true]{background:#2f7a4c;border-color:#2f7a4c;color:#fff}
+.mk.nao[aria-pressed=true]{background:#a5412c;border-color:#a5412c;color:#fff}
+.conta.sim{background:#eef6f0;border-color:#cfe6d6}
+.conta.nao{background:#f6f3ee}.conta.nao .nm{text-decoration:line-through;color:var(--suave)}
 details.editar-q{margin-top:16px}details.editar-q > summary{cursor:pointer;font-weight:600;color:var(--marinho);min-height:44px;display:flex;align-items:center}
 details.editar-q[open] > summary{margin-bottom:8px}
 .grupos{display:grid;grid-template-columns:1fr 1fr;gap:22px}
@@ -185,7 +192,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 [hidden]{display:none!important}
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.duas{grid-template-columns:1fr}
-  .tiles-q{grid-template-columns:repeat(3,minmax(0,1fr))}.conta{grid-template-columns:24px minmax(0,1fr) auto}.conta .btn{grid-column:2/-1;justify-self:start}
+  .lin-q{grid-template-columns:minmax(0,1fr) 140px}
   .q-resumo{grid-template-columns:1fr 1fr}.q .data{grid-column:1/-1}.q .acomp{grid-column:1/-1;justify-content:flex-start}
   .grupos{grid-template-columns:1fr}
 }
@@ -561,11 +568,19 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       const real = Array.isArray(a.itens);
       // shortcut: valores reais mudam o saldo, mas a dívida segue a parcela do plano; se pagar diferente, ajuste a dívida em Planejar
       const itens = real ? a.itens : plano;
-      const ent = soma(itens, "entrada"), sai = soma(itens, "saida");
+      // Cada conta tem uma chave pelo nome (e a ordem, se o nome repete) para guardar a marca ✓ ou ✗.
+      const marcas = a.pagos || {}, vistos = {};
+      const contas = itens.map((it, j) => ({ it, j })).filter(x => x.it.tipo === "saida").map(x => {
+        const n = x.it.nome || "Saída", chave = `${n}#${vistos[n] = (vistos[n] || 0) + 1}`;
+        return { ...x, chave, marca: marcas[chave] === true ? "sim" : marcas[chave] === "nao" ? "nao" : "" };
+      });
+      const pramim = num(a.pramim);
+      const saiContas = contas.reduce((t, c) => t + (c.marca === "nao" ? 0 : num(c.it.valor)), 0);
+      const ent = soma(itens, "entrada"), sai = saiContas + pramim;
       let guardar = ent - sai;
       if (!real && a.feito && a.real !== "" && a.real != null) guardar = num(a.real); // registro da versão anterior
       saldo += guardar;
-      linhas.push({ data, ent, sai, guardar, saldo, tags, primeiroDoMes, plano, itens, real });
+      linhas.push({ data, ent, sai, saiContas, pramim, guardei: num(a.guardei), investi: num(a.investi), contas, guardar, saldo, tags, primeiroDoMes, plano, itens, real });
     });
     return { linhas, dividas, saldoFinal: linhas.length ? saldo : num(s.config.saldoInicial) };
   }
@@ -706,7 +721,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   function renderGastos(p) {
     const tot = {};
     let total = 0;
-    for (const l of p.linhas) for (const it of l.itens) if (it.tipo === "saida") { const c = it.cat || "Outros"; tot[c] = (tot[c] || 0) + num(it.valor); total += num(it.valor); }
+    const add = (c, v) => { tot[c] = (tot[c] || 0) + v; total += v; };
+    for (const l of p.linhas) { for (const c of l.contas) if (c.marca !== "nao") add(c.it.cat || "Outros", num(c.it.valor)); if (l.pramim) add("Pra mim", l.pramim); }
     const lista = Object.entries(tot).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
     const reais = p.linhas.filter(l => l.real).length;
     $("gastos-sub").textContent = reais ? `Plano do ano, já com os valores reais de ${reais} quinzena(s).` : "Plano do ano. Quando você registrar os valores reais nas quinzenas, isto se ajusta sozinho.";
@@ -722,10 +738,13 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   ];
   function calcDivisao(p) {
     let ent = 0; const pote = { pEss: 0, pDiv: 0, pVoce: 0 };
-    for (const l of p.linhas) for (const it of l.itens) {
-      if (it.tipo === "entrada") { ent += num(it.valor); continue; }
-      const alvo = PCTS.find(x => x.cats && x.cats.includes(it.cat || "Outros"));
-      if (alvo) pote[alvo.k] += num(it.valor); // "Investimento" não entra em pote nenhum: conta como guardar
+    for (const l of p.linhas) {
+      ent += l.ent; pote.pVoce += l.pramim;
+      for (const c of l.contas) {
+        if (c.marca === "nao") continue;
+        const alvo = PCTS.find(x => x.cats && x.cats.includes(c.it.cat || "Outros"));
+        if (alvo) pote[alvo.k] += num(c.it.valor); // "Investimento" não entra em pote nenhum: conta como guardar
+      }
     }
     const n = p.linhas.length || 1, c = estado.config;
     const linhas = PCTS.map(x => {
@@ -820,31 +839,36 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     }).join("");
   }
 
-  // Cada saída tem uma chave pelo nome (e a ordem, se o nome repete) para guardar se já foi paga.
-  function contasDe(l) {
-    const vistos = {}, pagos = (estado.acomp[l.data] || {}).pagos || {};
-    return l.itens.map((it, j) => ({ it, j })).filter(x => x.it.tipo === "saida").map(x => {
-      const n = x.it.nome || "Saída", k = `${n}#${vistos[n] = (vistos[n] || 0) + 1}`;
-      return { ...x, chave: k, pago: !!pagos[k] };
-    });
-  }
-  const POTE_VOCE = ["Lazer", "Compras", "Outros"];
   function resumoQ(l) {
-    const cs = contasDe(l), so = c => cs.filter(x => c.includes(x.it.cat)).reduce((a, x) => a + num(x.it.valor), 0);
-    const falta = cs.filter(x => !x.pago);
-    return { ent: l.ent, sai: l.sai, sobrou: l.ent - l.sai, investiu: so(["Investimento"]), voce: so(POTE_VOCE), falta: falta.reduce((a, x) => a + num(x.it.valor), 0), nFalta: falta.length, n: cs.length };
+    const falta = l.contas.filter(c => !c.marca);
+    return { falta: falta.reduce((a, c) => a + num(c.it.valor), 0), nFalta: falta.length };
   }
-  function contasHTML(l, ultima) {
-    const cs = contasDe(l), r = resumoQ(l);
-    const tiles = [["Entrou", dinheiro(r.ent)], ["Saiu", dinheiro(r.sai)], ["Sobrou (guardado)", sinal(r.sobrou), r.sobrou < 0], ["Investido", dinheiro(r.investiu)], ["Pra mim", dinheiro(r.voce)], ["Falta pagar", dinheiro(r.falta), r.falta > 0]];
-    return `<div class="tiles-q">${tiles.map(([t, v, ruim]) => `<div><small>${t}</small><b${ruim ? ' class="neg"' : ""}>${esc(v)}</b></div>`).join("")}</div>
-      <div class="grupo-t" style="margin-top:16px">Contas desta quinzena · ${r.n - r.nFalta} de ${r.n} pagas</div>
-      <div class="contas">${cs.length ? cs.map(c => `<div class="conta${c.pago ? " paga" : ""}">
-          <input type="checkbox" id="pg-${l.data}-${c.j}" data-pago="${l.data}" data-chave="${esc(c.chave)}"${c.pago ? " checked" : ""}>
-          <label for="pg-${l.data}-${c.j}"><span class="nm">${esc(c.it.nome || "Saída")}</span><small>${esc(c.it.cat || "Outros")}${c.it.vence ? ` · vence ${esc(dataCurta(c.it.vence))}` : ""}${c.it.veio ? " · veio da quinzena anterior" : ""}</small></label>
-          <b>${esc(dinheiro(num(c.it.valor)))}</b>
-          ${!c.pago && !ultima ? `<button type="button" class="btn btn-claro btn-mini" data-mover="${l.data}" data-j="${c.j}" aria-label="Pagar ${esc(c.it.nome || "esta conta")} na próxima quinzena">Próxima →</button>` : "<span></span>"}
-        </div>`).join("") : '<p class="vazio">Nenhuma conta nesta quinzena.</p>'}</div>`;
+  const campoQ = (l, k, t) => `<label class="lin-q"><span>${t}</span><span class="un pre" data-un="$"><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="0" value="${l[k] || ""}" data-qv="${l.data}" data-campo="${k}"></span></label>`;
+  function destinoTxt(l) {
+    const sobra = l.ent - l.sai, livre = sobra - l.guardei - l.investi;
+    if (!l.guardei && !l.investi) return "Coloque quanto da sobra você guardou e investiu.";
+    if (Math.abs(livre) < 0.5) return "Toda a sobra tem destino ✓";
+    return livre > 0 ? `Ainda sem destino: ${dinheiro(livre)}` : `Você destinou ${dinheiro(-livre)} a mais do que sobrou`;
+  }
+  function contasHTML(l) {
+    const pagas = l.contas.filter(c => c.marca === "sim").length;
+    const sobra = l.ent - l.sai;
+    return `<div class="res-q">
+        <div class="lin-q"><span>Entrou</span><b>${esc(dinheiro(l.ent))}</b></div>
+        <div class="lin-q"><span>Saiu nas contas</span><b data-v="contas">${esc(dinheiro(l.saiContas))}</b></div>
+        ${campoQ(l, "pramim", "Gastei pra mim")}
+        <div class="lin-q total"><span>Sobrou</span><b data-v="sobrou" class="${sobra < 0 ? "neg" : ""}">${esc(sinal(sobra))}</b></div>
+        ${campoQ(l, "guardei", "Guardei")}
+        ${campoQ(l, "investi", "Investi")}
+        <p class="dest-q" data-v="destino">${esc(destinoTxt(l))}</p>
+      </div>
+      <div class="grupo-t" style="margin-top:18px">Contas · ${pagas} de ${l.contas.length} pagas</div>
+      <div class="contas">${l.contas.length ? l.contas.map(c => `<div class="conta ${c.marca}">
+          <span class="nm">${esc(c.it.nome || "Saída")}<small>${esc(dinheiro(num(c.it.valor)))}${c.it.vence ? ` · vence ${esc(dataCurta(c.it.vence))}` : ""}${c.marca === "nao" ? " · não paguei" : ""}</small></span>
+          <button type="button" class="mk sim" data-marca="sim" data-q="${l.data}" data-chave="${esc(c.chave)}" aria-pressed="${c.marca === "sim"}" aria-label="Paguei ${esc(c.it.nome || "")}">✓</button>
+          <button type="button" class="mk nao" data-marca="nao" data-q="${l.data}" data-chave="${esc(c.chave)}" aria-pressed="${c.marca === "nao"}" aria-label="Não paguei ${esc(c.it.nome || "")}">✗</button>
+        </div>`).join("") : '<p class="vazio">Nenhuma conta nesta quinzena.</p>'}</div>
+      <p class="dest-q">✓ paguei · ✗ não paguei (não conta como saída). Toque de novo para desmarcar.</p>`;
   }
 
   function renderQuinzenasKpis(p) {
@@ -894,7 +918,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
           </div>
         </div>
         ${aberta ? `<div class="q-det">
-          ${contasHTML(l, i === p.linhas.length - 1)}
+          ${contasHTML(l)}
           <details class="editar-q"${editando.has(l.data) ? " open" : ""} data-editar="${l.data}">
             <summary>Editar valores desta quinzena</summary>
             <p class="mini-real">${l.real ? 'Estes são os valores reais desta quinzena. <button class="btn btn-claro btn-mini" data-q-reset="' + l.data + '">Voltar ao planejado</button>' : "Estes são os valores planejados. Mude o que foi diferente e anote pra onde foi cada dinheiro."}</p>
@@ -949,7 +973,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   $("lista-q").addEventListener("click", e => {
-    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset],[data-mover]");
+    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset],[data-marca]");
     if (!t) return;
     if (t.dataset.abrir) {
       const d = t.dataset.abrir;
@@ -957,11 +981,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       return renderQuinzenas(projetar(estado));
     }
     if (!pronto) return;
-    if (t.dataset.mover) {
-      const datas = projetar(estado).linhas.map(x => x.data), prox = datas[datas.indexOf(t.dataset.mover) + 1];
-      if (!prox) return;
-      const [it] = itensReais(t.dataset.mover).splice(Number(t.dataset.j), 1);
-      if (it) itensReais(prox).push({ ...it, veio: true });
+    if (t.dataset.marca) {
+      const a = { ...(estado.acomp[t.dataset.q] || {}) }, k = t.dataset.chave, v = t.dataset.marca === "sim" ? true : "nao";
+      a.pagos = { ...(a.pagos || {}) };
+      if (a.pagos[k] === v) delete a.pagos[k]; else a.pagos[k] = v;
+      estado.acomp[t.dataset.q] = a;
     } else if (t.dataset.qAdd) {
       const tipo = t.dataset.tipo;
       itensReais(t.dataset.qAdd).push({ tipo, nome: "", valor: 0, onde: "", cat: tipo === "entrada" ? "Extra" : "Outros" });
@@ -977,6 +1001,18 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   $("lista-q").addEventListener("input", e => {
     const t = e.target;
+    if (t.dataset.qv) {
+      if (!pronto) return;
+      estado.acomp[t.dataset.qv] = { ...(estado.acomp[t.dataset.qv] || {}), [t.dataset.campo]: t.value === "" ? 0 : num(t.value) };
+      depoisDeMudar(false);
+      const l = projetar(estado).linhas.find(x => x.data === t.dataset.qv), card = document.getElementById("q-" + t.dataset.qv);
+      if (l && card) {
+        const so = card.querySelector('[data-v="sobrou"]'), sobra = l.ent - l.sai;
+        so.textContent = sinal(sobra); so.className = sobra < 0 ? "neg" : "";
+        card.querySelector('[data-v="destino"]').textContent = destinoTxt(l);
+      }
+      return;
+    }
     if (!t.dataset.q || !pronto) return;
     const it = itensReais(t.dataset.q)[Number(t.dataset.j)];
     if (!it) return;
@@ -995,14 +1031,6 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   $("lista-q").addEventListener("change", e => {
     const t = e.target;
-    if (t.dataset.pago) {
-      if (!pronto) { t.checked = !t.checked; return; }
-      const a = { ...(estado.acomp[t.dataset.pago] || {}) };
-      a.pagos = { ...(a.pagos || {}) };
-      if (t.checked) a.pagos[t.dataset.chave] = true; else delete a.pagos[t.dataset.chave];
-      estado.acomp[t.dataset.pago] = a;
-      return depoisDeMudar(true);
-    }
     if (!t.dataset.feito) return;
     if (!pronto) { t.checked = !t.checked; return; }
     estado.acomp[t.dataset.feito] = { ...(estado.acomp[t.dataset.feito] || {}), feito: t.checked };
