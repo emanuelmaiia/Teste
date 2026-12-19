@@ -358,8 +358,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
           </div>
           <div id="divisao-plan" style="margin-top:16px"></div>
         </details>
-        <details class="card bloco"><summary><h2>Quanto entra</h2></summary><p>Salário e outras rendas. Use "De" e "Até" para valores que mudam no ano (ex.: salário de verão).</p><div id="t-entradas"></div></details>
-        <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês.</p><div id="t-saidas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto entra</h2></summary><p>Salário e outras rendas. Deixe "Começa em" e "Termina em" vazios se vale o ano todo. Preencha só se o valor vale por alguns meses (ex.: horas extras de abril a novembro).</p><div id="t-entradas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês. Deixe "Começa em" e "Termina em" vazios se o gasto vale o ano todo.</p><div id="t-saidas"></div></details>
         <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, quanto paga por mês e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
         <details class="card bloco"><summary><h2>Planos de juntar dinheiro</h2></summary><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></details>
         <details class="card bloco"><summary><h2>Gastos e entradas de uma vez</h2></summary><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></details>
@@ -911,11 +911,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   const TABELAS = {
     entradas: { novo: () => ({ nome: "", valor: 0, freq: "quinzena", de: "", ate: "" }), cols: [
       { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
-      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
+      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "Começa em", tipo: "month" }, { c: "ate", t: "Termina em", tipo: "month" }] },
     saidas: { novo: () => ({ nome: "", valor: 0, freq: "mes", de: "", ate: "", cat: "Outros" }), cols: [
       { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" },
-      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
+      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "Começa em", tipo: "month" }, { c: "ate", t: "Termina em", tipo: "month" }] },
     dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, juros: 0, inicio: "" }), cols: [
       { c: "nome", t: "Dívida", tipo: "text", ex: "Cartão Nubank" }, { c: "total", t: "Quanto deve hoje", tipo: "number", un: "$", ex: "7000" },
       { c: "parcela", t: "Paga por mês", tipo: "number", un: "$", ex: "650" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
