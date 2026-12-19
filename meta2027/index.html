@@ -479,7 +479,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   function normalizar(d) {
     const base = VAZIO();
-    const o = d && typeof d === "object" ? d : {};
+    // cópia solta: o que vem da conta pode chegar travado (só leitura), e aí nada se edita
+    const o = d && typeof d === "object" ? JSON.parse(JSON.stringify(d)) : {};
     const lista = k => Array.isArray(o[k]) ? o[k].map(x => ({ ...x })) : [];
     return {
       versao: 1,
