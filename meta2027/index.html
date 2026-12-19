@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu 2027 · Plano financeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --verde:#0f3d26;--verde2:#17502f;--verde3:#1f5c39;--lima:#c4e86b;--creme:#f7f4ec;--card:#fffdf7;
+  --linha:#e6e1d4;--texto:#10261a;--suave:#5c6b60;--pessego:#f6dcb8;--pessego-t:#5a3a17;--ruim:#c2410c;
+  --serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--r:22px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--creme);color:var(--texto);font:15px/1.5 var(--sans)}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;color:var(--texto)}
+.app{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
+/* barra lateral */
+.side{background:var(--verde);color:#e8efe6;padding:28px 20px;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
+.marca{display:flex;align-items:center;gap:12px}
+.marca .ic{width:40px;height:40px;border-radius:50%;background:var(--lima);display:grid;place-items:center;color:var(--verde)}
+.marca b{font:400 28px/1 var(--serif);color:#fff;display:block}
+.marca small{font-size:10px;letter-spacing:.16em;color:#a9c3ae}
+.rotulo{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--suave);font-weight:600}
+.side .rotulo,.hero .rotulo{color:#a9c3ae}
+.nav{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.nav a{display:flex;gap:12px;align-items:center;padding:11px 16px;border-radius:14px;color:#cfe0d2;text-decoration:none}
+.nav a[aria-current=page]{background:var(--verde2);color:#fff;font-weight:600}
+.nav a:hover{background:var(--verde2)}
+.regra{margin-top:auto;border:1px solid #2b6a45;background:#134a2d;border-radius:18px;padding:18px}
+.regra p{font:400 26px/1.05 var(--serif);color:#fff;margin:8px 0 0}
+.periodo{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;color:#8fae97}
+.periodo hr{flex:1;border:0;border-top:1px solid #2b6a45}
+main{padding:40px 48px 60px;max-width:1240px;width:100%}
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.topo .rotulo{color:var(--suave)}
+.topo p{margin:4px 0 0;font-size:13px}
+.salvo{font-size:12px;color:var(--suave);border:1px solid var(--linha);border-radius:999px;padding:8px 14px;background:var(--card)}
+.aviso{background:#fff4d6;border:1px solid #f0d48a;color:#5a4410;border-radius:16px;padding:12px 16px;margin-bottom:20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.aviso[hidden]{display:none}
+.btn{border:0;border-radius:14px;padding:12px 20px;font-weight:600}
+.btn-lima{background:var(--lima);color:var(--verde)}
+.btn-verde{background:var(--verde);color:#fff}
+.btn-claro{background:var(--card);border:1px solid var(--linha);color:var(--texto)}
+.btn-mini{padding:7px 12px;border-radius:10px;font-size:13px}
+/* visão geral */
+.hero{background:var(--verde);color:#fff;border-radius:28px;padding:44px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(255,255,255,.04)}
+.selo{display:inline-flex;gap:8px;align-items:center;border:1px solid #2f6e48;border-radius:999px;padding:6px 14px;font-size:10px;letter-spacing:.16em;color:#cfe0d2;font-weight:600}
+.hero h1{font:400 76px/.92 var(--serif);margin:26px 0 22px;letter-spacing:-.01em}
+.hero h1 em{color:var(--lima)}
+.hero p{color:#cfe0d2;max-width:460px;margin:0 0 26px}
+.saldo-card{background:rgba(255,255,255,.04);border:1px solid #2b6a45;border-radius:22px;padding:28px;align-self:center;position:relative;z-index:1}
+.saldo-card .valor{font:700 58px/1 var(--sans);letter-spacing:-.02em;margin:14px 0 8px}
+.saldo-card .rotulo{color:#a9c3ae}
+.barra{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:10px 0}
+.barra i{display:block;height:100%;background:var(--lima);border-radius:99px}
+.mini{font-size:12px;color:#a9c3ae}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:20px 0}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:22px}
+.kpi .cab{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.kpi .icb{width:32px;height:32px;border-radius:50%;background:#e8efe2;display:grid;place-items:center;color:var(--verde)}
+.kpi .valor{font:700 30px/1 var(--sans);margin:18px 0 8px;letter-spacing:-.01em}
+.kpi small{color:var(--suave);font-size:12px}
+.duas{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+.card h2{font:400 34px/1.05 var(--serif);margin:6px 0 16px}
+.card .rotulo{color:var(--suave)}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#e8efe2;color:var(--verde);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600}
+.grafico svg{width:100%;height:auto;display:block}
+.nota{background:#f0ede2;border-radius:14px;padding:10px 14px;font-size:12px;color:var(--suave);margin-top:12px}
+.prox{background:var(--pessego);border-color:#efc996;color:var(--pessego-t)}
+.prox h2{color:#4a2c0c}
+.prox .lin{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #e8c493;border-bottom:1px solid #e8c493;padding:16px 0;margin:16px 0}
+.prox .lin b{display:block;font-size:22px}
+.prox .lin small,.prox .gd small{font-size:12px}
+.prox .gd b{display:block;font:700 40px/1.1 var(--sans);margin:4px 0 14px}
+.secao-t{display:flex;justify-content:space-between;align-items:flex-end;margin:34px 0 14px;gap:12px}
+.secao-t h2{font:400 36px/1 var(--serif);margin:6px 0 0}
+.marcos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.marco .num{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--suave)}
+.marco .bola{width:38px;height:38px;border-radius:50%;background:#e8efe2;display:grid;place-items:center;color:var(--verde)}
+.marco h3{font:400 26px/1.05 var(--serif);margin:6px 0 10px}
+.marco b{color:var(--verde);font-size:14px}
+.marco.alerta b{color:var(--ruim)}
+.dicas{display:grid;gap:10px}
+.dica{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#eef3e6}
+.dica.ruim{background:#fbe9de}
+.dica span{font-size:18px;line-height:1.2}
+.extra{background:#dfe9d6;border:1px solid #c9dbbd;border-radius:24px;padding:26px 30px;display:flex;gap:20px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.extra .mais{width:48px;height:48px;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font-size:26px;flex:none}
+.extra h3{font:400 30px/1.05 var(--serif);margin:4px 0}
+.extra .prog{margin-left:auto;background:var(--card);border-radius:18px;padding:14px 20px;text-align:right}
+.extra .prog b{font:700 28px/1.2 var(--sans);display:block}
+/* quinzenas */
+.cab-pag h1{font:400 56px/1 var(--serif);margin:8px 0 10px}
+.cab-pag p{color:var(--suave);margin:0 0 22px}
+.lista-q{display:grid;gap:12px}
+.q{display:grid;grid-template-columns:200px repeat(4,1fr) 230px;gap:14px;align-items:center;padding:18px 22px}
+.q.feita{background:#f1f6ec;border-color:#cfe2c3}
+.q .data b{display:block;font-size:15px}
+.q .data small{color:var(--suave);font-size:12px}
+.q .tag{display:inline-block;margin-top:4px;background:#e8efe2;color:var(--verde);font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px}
+.q .tag.saque{background:#fbe9de;color:#9a3412}
+.q .c small{display:block;font-size:11px;color:var(--suave)}
+.q .c b{font-size:16px}
+.neg{color:var(--ruim)}
+.q .acomp{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.q .acomp input[type=number]{width:96px;padding:8px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+.q .acomp label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filtros button{border:1px solid var(--linha);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px}
+.filtros button[aria-pressed=true]{background:var(--verde);color:#fff;border-color:var(--verde)}
+/* planejar */
+.bloco{margin-bottom:22px}
+.bloco h2{font:400 30px/1 var(--serif);margin:0 0 4px}
+.bloco > p{color:var(--suave);margin:0 0 14px;font-size:14px}
+.tab{width:100%;border-collapse:collapse}
+.tab th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--suave);text-align:left;font-weight:600;padding:0 6px 8px}
+.tab td{padding:4px 6px}
+.tab input,.tab select,.cfg input,.cfg select{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+.tab input:focus,.tab select:focus,.cfg input:focus,.cfg select:focus{outline:2px solid var(--verde3);outline-offset:-1px}
+.tab .x{border:0;background:transparent;color:var(--suave);font-size:18px;padding:6px 10px;border-radius:8px}
+.tab .x:hover{background:#f1ede2;color:var(--ruim)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.cfg label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--suave)}
+.resumo{margin-top:12px;font-size:13px;color:var(--suave);display:grid;gap:4px}
+.resumo b{color:var(--texto)}
+.vazio{color:var(--suave);font-size:14px;padding:6px}
+[hidden]{display:none!important}
+@media (max-width:1100px){
+  .hero{grid-template-columns:1fr}.duas{grid-template-columns:1fr}
+  .q{grid-template-columns:1fr 1fr;}.q .data{grid-column:1/-1}.q .acomp{grid-column:1/-1;justify-content:flex-start}
+}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;padding:18px;gap:14px}
+  .nav{flex-direction:row;flex-wrap:wrap;margin-top:0}.regra,.periodo,.side .rotulo{display:none}
+  main{padding:24px 18px 48px}
+  .hero{padding:28px}.hero h1{font-size:54px}
+  .kpis{grid-template-columns:1fr}
+  .saldo-card .valor{font-size:44px}
+  .tab thead{display:none}.tab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--linha)}.tab td:first-child{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="marca">
+      <div class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 16-9 0 12-4 16-9 16Z"/><path d="M4 20c3-6 6-9 10-11"/></svg></div>
+      <div><b>Meu 2027</b><small>PLANO FINANCEIRO</small></div>
+    </div>
+    <div>
+      <div class="rotulo">Seu planejamento</div>
+      <nav class="nav" aria-label="Seções">
+        <a href="#geral" data-view="geral">Visão geral</a>
+        <a href="#quinzenas" data-view="quinzenas">Quinzenas</a>
+        <a href="#planejar" data-view="planejar">Planejar</a>
+      </nav>
+    </div>
+    <div class="regra">
+      <div class="rotulo">Regra número um</div>
+      <p>Guardar primeiro.<br>Gastar depois.</p>
+    </div>
+    <div class="periodo"><span id="ini-lbl"></span><hr><span id="fim-lbl"></span></div>
+  </aside>
+
+  <main>
+    <div class="aviso" id="aviso-exemplo" hidden>
+      <span>Estes valores são um <b>exemplo</b>. Troque pelos seus em <b>Planejar</b>, ou comece com tudo em branco.</span>
+      <button class="btn btn-claro btn-mini" id="zerar">Começar do zero</button>
+    </div>
+    <div class="aviso" id="aviso-armazenamento" hidden></div>
+
+    <!-- VISÃO GERAL -->
+    <section id="v-geral" data-pane="geral">
+      <div class="topo">
+        <div><div class="rotulo">Visão geral</div><p id="mapa-lbl"></p></div>
+        <span class="salvo" id="salvo">Carregando…</span>
+      </div>
+
+      <div class="hero">
+        <div style="position:relative;z-index:1">
+          <span class="selo">✦ SEU PLANO COMEÇA AQUI</span>
+          <h1>Guardar<br>primeiro.<br><em>Gastar depois.</em></h1>
+          <p>Um ano de escolhas simples, organizado em quinzenas para você saber exatamente o que entra, o que sai e o que fica.</p>
+          <a class="btn btn-lima" href="#quinzenas" style="text-decoration:none;display:inline-block">Acompanhar meu plano →</a>
+        </div>
+        <div class="saldo-card">
+          <div class="rotulo">Saldo no fim do plano</div>
+          <div class="valor" id="saldo-final"></div>
+          <div class="mini" id="saldo-final-data"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:22px;font-size:13px"><span id="meta-lbl"></span><b style="color:var(--lima)" id="meta-pct"></b></div>
+          <div class="barra"><i id="meta-barra"></i></div>
+          <div class="mini" id="meta-falta"></div>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="card kpi"><div class="cab">Entradas previstas <span class="icb">↧</span></div><div class="valor" id="k-ent"></div><small id="k-ent-s"></small></div>
+        <div class="card kpi"><div class="cab">Dívidas a pagar no plano <span class="icb">↯</span></div><div class="valor" id="k-div"></div><small id="k-div-s"></small></div>
+        <div class="card kpi"><div class="cab">Seu saldo acompanhado <span class="icb">✓</span></div><div class="valor" id="k-real"></div><small id="k-real-s"></small></div>
+      </div>
+
+      <div class="duas">
+        <div class="card grafico">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="rotulo">Projeção</div><span class="chip" id="chip-fim"></span></div>
+          <h2>Sua poupança, mês a mês</h2>
+          <div id="grafico"></div>
+          <div class="nota" id="grafico-nota"></div>
+        </div>
+        <div class="card prox">
+          <div class="rotulo" style="color:var(--pessego-t)">Próxima quinzena</div>
+          <h2 id="p-data"></h2>
+          <small id="p-sub"></small>
+          <div class="lin">
+            <div><small>Vai entrar</small><b id="p-ent"></b></div>
+            <div><small>Vai sair</small><b id="p-sai"></b></div>
+          </div>
+          <div class="gd"><small id="p-gd-lbl">Para guardar primeiro</small><b id="p-gd"></b></div>
+          <a class="btn btn-verde" href="#quinzenas" style="text-decoration:none;display:block">Registrar quinzena →</a>
+        </div>
+      </div>
+
+      <div class="secao-t">
+        <div><div class="rotulo">O que você vai conquistar</div><h2>Marcos que fazem o ano valer.</h2></div>
+      </div>
+      <div class="marcos" id="marcos"></div>
+
+      <div class="secao-t">
+        <div><div class="rotulo">Ideias para o seu plano</div><h2>O que eu faria no seu lugar.</h2></div>
+      </div>
+      <div class="card"><div class="dicas" id="dicas"></div></div>
+
+      <div class="extra">
+        <div class="mais" aria-hidden="true">+</div>
+        <div>
+          <div class="rotulo">A regra do extra</div>
+          <h3>Trabalhou mais? O extra vai todo para a poupança.</h3>
+          <div class="mini" style="color:var(--suave)" id="extra-txt"></div>
+        </div>
+        <div class="prog"><small>Seu progresso real</small><b id="prog-pct"></b><small id="prog-txt"></small></div>
+      </div>
+    </section>
+
+    <!-- QUINZENAS -->
+    <section id="v-quinzenas" data-pane="quinzenas" hidden>
+      <div class="cab-pag">
+        <div class="rotulo" style="color:var(--suave)">Acompanhamento quinzenal</div>
+        <h1>Cada quinzena conta.</h1>
+        <p>Marque a quinzena como concluída e, se quiser, registre quanto você guardou de verdade. Sem valor, vale o previsto.</p>
+      </div>
+      <div class="kpis">
+        <div class="card kpi"><div class="cab">Quinzenas concluídas</div><div class="valor" id="q-feitas"></div><small id="q-feitas-s"></small></div>
+        <div class="card kpi"><div class="cab">Saldo real acompanhado</div><div class="valor" id="q-real"></div><small id="q-real-s"></small></div>
+        <div class="card kpi"><div class="cab">Previsão no fim</div><div class="valor" id="q-prev"></div><small id="q-prev-s"></small></div>
+      </div>
+      <div class="filtros" id="filtros">
+        <button data-f="todas" aria-pressed="true">Todas</button>
+        <button data-f="pendentes" aria-pressed="false">Pendentes</button>
+        <button data-f="feitas" aria-pressed="false">Concluídas</button>
+      </div>
+      <div class="lista-q" id="lista-q"></div>
+    </section>
+
+    <!-- PLANEJAR -->
+    <section id="v-planejar" data-pane="planejar" hidden>
+      <div class="cab-pag">
+        <div class="rotulo" style="color:var(--suave)">Planejar</div>
+        <h1>Monte o seu ano.</h1>
+        <p>Tudo aqui é editável e é salvo sozinho. As outras telas se atualizam na hora.</p>
+      </div>
+      <fieldset id="plan-campos" style="border:0;padding:0;margin:0" disabled>
+        <div class="card bloco">
+          <h2>Configuração</h2>
+          <p>Quando o plano começa, quando termina e quanto você já tem hoje.</p>
+          <div class="cfg">
+            <label>Primeiro pagamento<input type="date" data-cfg="inicio"></label>
+            <label>Fim do plano<input type="date" data-cfg="fim"></label>
+            <label>Você recebe
+              <select data-cfg="freq"><option value="14dias">A cada 14 dias</option><option value="dia1e16">Dias 1 e 16</option></select>
+            </label>
+            <label>Saldo guardado hoje ($)<input type="number" step="0.01" data-cfg="saldoInicial"></label>
+            <label>Meta para o fim do plano ($)<input type="number" step="1" min="0" data-cfg="meta"></label>
+          </div>
+        </div>
+        <div class="card bloco"><h2>Quanto entra</h2><p>Salário e outras rendas. Use "De" e "Até" para valores que mudam no ano (ex.: salário de verão).</p><div id="t-entradas"></div></div>
+        <div class="card bloco"><h2>Quanto sai</h2><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês.</p><div id="t-saidas"></div></div>
+        <div class="card bloco"><h2>Quanto você deve</h2><p>Cada dívida é paga no primeiro pagamento do mês até quitar. Juros é opcional (% ao mês).</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></div>
+        <div class="card bloco"><h2>Planos de juntar dinheiro</h2><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></div>
+        <div class="card bloco"><h2>Gastos e entradas de uma vez</h2><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></div>
+      </fieldset>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ================= Dados ================= */
+  const VAZIO = () => ({
+    versao: 1,
+    config: { inicio: "2026-12-19", fim: "2027-12-31", freq: "14dias", saldoInicial: 0, meta: 25000 },
+    entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}
+  });
+  const EXEMPLO = () => ({
+    ...VAZIO(),
+    entradas: [
+      { nome: "Salário", valor: 2160, freq: "quinzena", de: "", ate: "" },
+      { nome: "Horas extras de verão", valor: 540, freq: "quinzena", de: "2027-04", ate: "2027-11" }
+    ],
+    saidas: [
+      { nome: "Aluguel", valor: 1200, freq: "mes", de: "", ate: "" },
+      { nome: "Mercado", valor: 250, freq: "quinzena", de: "", ate: "" },
+      { nome: "Contas da casa", valor: 220, freq: "mes", de: "", ate: "" },
+      { nome: "Transporte", valor: 120, freq: "quinzena", de: "", ate: "" }
+    ],
+    dividas: [
+      { nome: "Cartão", total: 969, parcela: 485, juros: 0, inicio: "2027-01" },
+      { nome: "Empréstimo", total: 7000, parcela: 650, juros: 1.5, inicio: "2027-01" }
+    ],
+    metas: [
+      { nome: "Primeiros $10 mil", valor: 10000, data: "2027-06-30" },
+      { nome: "Reserva do ano", valor: 25000, data: "2027-12-31" }
+    ],
+    eventos: [
+      { nome: "Entrada do carro", tipo: "saida", valor: 3000, data: "2027-03-13" }
+    ]
+  });
+
+  let estado = EXEMPLO();
+  let exemplo = true;      // exemplo só em memória até a primeira edição
+  let pronto = false;      // nada é salvo antes de ler o que já existe
+  let salvarEm = null;     // função que grava (db ou navegador)
+
+  function normalizar(d) {
+    const base = VAZIO();
+    const o = d && typeof d === "object" ? d : {};
+    const lista = k => Array.isArray(o[k]) ? o[k].map(x => ({ ...x })) : [];
+    return {
+      versao: 1,
+      config: { ...base.config, ...(o.config || {}) },
+      entradas: lista("entradas"), saidas: lista("saidas"), dividas: lista("dividas"),
+      metas: lista("metas"), eventos: lista("eventos"),
+      acomp: o.acomp && typeof o.acomp === "object" ? { ...o.acomp } : {}
+    };
+  }
+
+  /* ================= Datas e números ================= */
+  const DIA = 86400000;
+  const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const MES_L = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const paraData = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const iso = d => d.toISOString().slice(0, 10);
+  const anoMes = s => s.slice(0, 7);
+  const dataLonga = s => { const d = paraData(s); return `${String(d.getUTCDate()).padStart(2, "0")} de ${MES_L[d.getUTCMonth()]} de ${d.getUTCFullYear()}`; };
+  const dataCurta = s => { const d = paraData(s); return `${String(d.getUTCDate()).padStart(2, "0")} de ${MES_L[d.getUTCMonth()]}`; };
+  const mesAno = s => { const d = paraData(s.length === 7 ? s + "-01" : s); return `${MES[d.getUTCMonth()]}/${d.getUTCFullYear()}`; };
+  const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const dinheiro = v => (v < 0 ? "-" : "") + "$" + Math.round(Math.abs(v)).toLocaleString("pt-BR");
+  const sinal = v => (v >= 0 ? "+" : "-") + "$" + Math.round(Math.abs(v)).toLocaleString("pt-BR");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dataValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !isNaN(paraData(s));
+
+  /* ================= Cálculo do plano ================= */
+  function gerarPeriodos(c) {
+    if (!dataValida(c.inicio) || !dataValida(c.fim)) return [];
+    const ini = paraData(c.inicio), fim = paraData(c.fim), out = [];
+    if (c.freq === "dia1e16") {
+      let y = ini.getUTCFullYear(), m = ini.getUTCMonth();
+      for (let guarda = 0; guarda < 240; guarda++) {
+        for (const dia of [1, 16]) {
+          const d = new Date(Date.UTC(y, m, dia));
+          if (d < ini) continue;
+          if (d > fim) return out;
+          out.push(iso(d));
+        }
+        if (++m > 11) { m = 0; y++; }
+      }
+      return out;
+    }
+    for (let d = ini; d <= fim && out.length < 260; d = new Date(d.getTime() + 14 * DIA)) out.push(iso(d));
+    return out;
+  }
+
+  const ativo = (item, data) => (!item.de || anoMes(data) >= item.de) && (!item.ate || anoMes(data) <= item.ate);
+
+  function projetar(s) {
+    const datas = gerarPeriodos(s.config);
+    const dividas = s.dividas.map(d => ({ nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), inicio: d.inicio || "", pago: 0, quitada: null }));
+    let saldo = num(s.config.saldoInicial);
+    const linhas = [];
+    datas.forEach((data, i) => {
+      const primeiroDoMes = i === 0 || anoMes(datas[i - 1]) !== anoMes(data);
+      const prox = datas[i + 1];
+      let ent = 0, sai = 0, div = 0;
+      const tags = [];
+      for (const e of s.entradas) if (ativo(e, data) && (e.freq !== "mes" || primeiroDoMes)) ent += num(e.valor);
+      for (const e of s.saidas) if (ativo(e, data) && (e.freq !== "mes" || primeiroDoMes)) sai += num(e.valor);
+      for (const ev of s.eventos) {
+        if (!dataValida(ev.data)) continue;
+        // evento cai na quinzena que o contém; os anteriores ao início caem na primeira
+        const aqui = (i === 0 || ev.data >= data) && (!prox || ev.data < prox);
+        if (!aqui) continue;
+        if (ev.tipo === "entrada") ent += num(ev.valor); else sai += num(ev.valor);
+        tags.push({ txt: ev.nome || "Evento", saque: ev.tipo !== "entrada" });
+      }
+      if (primeiroDoMes) {
+        for (const d of dividas) {
+          if (d.saldo <= 0.005 || (d.inicio && anoMes(data) < d.inicio)) continue;
+          d.saldo *= 1 + d.juros / 100;
+          const pg = Math.min(d.parcela, d.saldo);
+          d.saldo -= pg; d.pago += pg; div += pg;
+          if (d.saldo <= 0.005 && pg > 0) { d.saldo = 0; d.quitada = data; tags.push({ txt: `${d.nome} quitada` }); }
+        }
+      }
+      const guardar = ent - sai - div;
+      saldo += guardar;
+      linhas.push({ data, ent, sai, div, guardar, saldo, tags, primeiroDoMes });
+    });
+    return { linhas, dividas, saldoFinal: linhas.length ? saldo : num(s.config.saldoInicial) };
+  }
+
+  function acompanhamento(s, linhas) {
+    let real = num(s.config.saldoInicial), feitas = 0;
+    for (const l of linhas) {
+      const a = s.acomp[l.data];
+      if (!a || !a.feito) continue;
+      feitas++;
+      real += a.real === "" || a.real == null ? l.guardar : num(a.real);
+    }
+    return { real, feitas };
+  }
+
+  // Parcela mensal que quita um saldo em n meses com juros j (% ao mês).
+  function parcelaPara(saldo, j, n) {
+    if (n <= 0) return saldo;
+    const r = j / 100;
+    return r === 0 ? saldo / n : saldo * r / (1 - Math.pow(1 + r, -n));
+  }
+
+  /* ================= Render: visão geral ================= */
+  const $ = id => document.getElementById(id);
+
+  function renderGeral(p) {
+    const c = estado.config, L = p.linhas, meta = num(c.meta);
+    const fimLinha = L[L.length - 1];
+    $("ini-lbl").textContent = dataValida(c.inicio) ? mesAno(c.inicio).toUpperCase() : "";
+    $("fim-lbl").textContent = dataValida(c.fim) ? mesAno(c.fim).toUpperCase() : "";
+    $("mapa-lbl").textContent = dataValida(c.inicio) && dataValida(c.fim) ? `Seu mapa de ${mesAno(c.inicio)} a ${mesAno(c.fim)}` : "Defina as datas em Planejar";
+
+    $("saldo-final").textContent = dinheiro(p.saldoFinal);
+    $("saldo-final-data").textContent = fimLinha ? `Projeção para ${dataLonga(fimLinha.data)}` : "Sem quinzenas no período";
+    const pct = meta > 0 ? Math.max(0, p.saldoFinal / meta * 100) : 0;
+    $("meta-lbl").textContent = meta > 0 ? `Meta de ${dinheiro(meta)}` : "Sem meta definida";
+    $("meta-pct").textContent = meta > 0 ? pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "";
+    $("meta-barra").style.width = Math.min(100, pct) + "%";
+    $("meta-falta").textContent = meta <= 0 ? "Defina uma meta em Planejar." :
+      p.saldoFinal >= meta ? `Você passa a meta em ${dinheiro(p.saldoFinal - meta)}.` :
+      `Faltam ${dinheiro(meta - p.saldoFinal)} para a meta.`;
+
+    const totEnt = L.reduce((a, l) => a + l.ent, 0);
+    const totDiv = p.dividas.reduce((a, d) => a + d.pago, 0);
+    const restante = p.dividas.reduce((a, d) => a + d.saldo, 0);
+    $("k-ent").textContent = dinheiro(totEnt);
+    $("k-ent-s").textContent = `Em ${L.length} quinzenas`;
+    $("k-div").textContent = dinheiro(totDiv);
+    $("k-div-s").textContent = !p.dividas.length ? "Nenhuma dívida cadastrada" :
+      restante > 0.5 ? `Ainda sobram ${dinheiro(restante)} no fim do plano` : "Todas quitadas dentro do plano";
+    const ac = acompanhamento(estado, L);
+    $("k-real").textContent = dinheiro(ac.real);
+    $("k-real-s").textContent = ac.feitas ? `${ac.feitas} de ${L.length} quinzenas registradas` : "Comece pela primeira quinzena";
+
+    renderGrafico(p);
+
+    // próxima quinzena
+    const hoje = hojeISO();
+    const prox = L.find(l => l.data >= hoje && !(estado.acomp[l.data] || {}).feito) || L.find(l => !(estado.acomp[l.data] || {}).feito) || fimLinha;
+    if (prox) {
+      $("p-data").textContent = dataLonga(prox.data);
+      $("p-sub").textContent = `Quinzena ${L.indexOf(prox) + 1} de ${L.length}` + (prox.tags.length ? " · " + prox.tags.map(t => t.txt).join(", ") : "");
+      $("p-ent").textContent = dinheiro(prox.ent);
+      $("p-sai").textContent = dinheiro(prox.sai + prox.div);
+      $("p-gd-lbl").textContent = prox.guardar >= 0 ? "Para guardar primeiro" : "Vai tirar da poupança";
+      $("p-gd").textContent = sinal(prox.guardar);
+    } else {
+      $("p-data").textContent = "Sem quinzenas";
+      ["p-sub", "p-ent", "p-sai", "p-gd"].forEach(id => $(id).textContent = "");
+    }
+
+    renderMarcos(p);
+    renderDicas(p);
+
+    const extra100 = p.saldoFinal + 100 * L.length;
+    $("extra-txt").textContent = L.length ? `Guardando $100 a mais por quinzena, você termina com ${dinheiro(extra100)} em vez de ${dinheiro(p.saldoFinal)}.` : "";
+    $("prog-pct").textContent = L.length ? Math.round(ac.feitas / L.length * 100) + "%" : "0%";
+    $("prog-txt").textContent = `${ac.feitas} de ${L.length} quinzenas`;
+  }
+
+  function renderGrafico(p) {
+    const L = p.linhas, el = $("grafico");
+    if (!L.length) { el.innerHTML = '<p class="vazio">Defina as datas do plano para ver o gráfico.</p>'; $("grafico-nota").textContent = ""; $("chip-fim").textContent = ""; return; }
+    // último saldo de cada mês
+    const meses = [];
+    for (const l of L) {
+      const m = anoMes(l.data);
+      if (meses.length && meses[meses.length - 1].m === m) meses[meses.length - 1].v = l.saldo;
+      else meses.push({ m, v: l.saldo });
+    }
+    const pts = [{ m: "início", v: num(estado.config.saldoInicial) }, ...meses];
+    const meta = num(estado.config.meta);
+    const W = 640, H = 270, pl = 48, pr = 12, pt = 14, pb = 30;
+    const maxV = Math.max(meta, ...pts.map(x => x.v), 100) * 1.05;
+    const minV = Math.min(0, ...pts.map(x => x.v));
+    const x = i => pl + i * (W - pl - pr) / Math.max(1, pts.length - 1);
+    const y = v => pt + (maxV - v) * (H - pt - pb) / (maxV - minV || 1);
+    const passo = Math.pow(10, Math.floor(Math.log10(maxV / 5 || 1)));
+    const tick = [1, 2, 5, 10].map(k => k * passo).find(t => (maxV - minV) / t <= 6) || passo * 10;
+    let grade = "";
+    for (let v = Math.ceil(minV / tick) * tick; v <= maxV; v += tick) {
+      grade += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#e6e1d4" stroke-dasharray="3 4"/>` +
+        `<text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#5c6b60">${v >= 1000 || v <= -1000 ? "$" + Math.round(v / 1000) + "k" : "$" + v}</text>`;
+    }
+    const linha = pts.map((pnt, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(pnt.v).toFixed(1)}`).join(" ");
+    const area = `${linha} L${x(pts.length - 1)},${y(Math.max(0, minV))} L${x(0)},${y(Math.max(0, minV))} Z`;
+    const metaLin = meta > 0 ? `<line x1="${pl}" x2="${W - pr}" y1="${y(meta)}" y2="${y(meta)}" stroke="#0f3d26" stroke-opacity=".45" stroke-dasharray="6 5"/><text x="${pl + 6}" y="${y(meta) - 6}" font-size="10" font-weight="600" fill="#0f3d26">META ${esc(dinheiro(meta))}</text>` : "";
+    const cada = Math.ceil(pts.length / 13);
+    const rot = pts.map((pnt, i) => i && (i % cada === 0 || i === pts.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#5c6b60">${esc(MES[Number(pnt.m.slice(5)) - 1] || "")}</text>` : "").join("");
+    const bolas = pts.map((pnt, i) => `<circle cx="${x(i)}" cy="${y(pnt.v)}" r="3.5" fill="#fffdf7" stroke="${pnt.v < 0 ? "#c2410c" : "#0f3d26"}" stroke-width="2"><title>${esc(pnt.m)}: ${esc(dinheiro(pnt.v))}</title></circle>`).join("");
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo projetado mês a mês">${grade}${metaLin}<path d="${area}" fill="#0f3d26" fill-opacity=".08"/><path d="${linha}" fill="none" stroke="#0f3d26" stroke-width="2.5" stroke-linejoin="round"/>${bolas}${rot}</svg>`;
+    $("chip-fim").textContent = `↗ ${dinheiro(p.saldoFinal)} no fim`;
+    const quedas = meses.filter((mm, i) => i > 0 && mm.v < meses[i - 1].v).map(mm => MES[Number(mm.m.slice(5)) - 1]);
+    $("grafico-nota").textContent = quedas.length ? `Quedas em ${quedas.join(", ")}: são meses com gasto grande ou quitação de dívida.` : "O saldo só cresce ao longo do plano.";
+  }
+
+  function renderMarcos(p) {
+    const L = p.linhas, itens = [];
+    for (const d of p.dividas) {
+      if (d.quitada) itens.push({ data: d.quitada, titulo: `${d.nome} quitada`, valor: `${dinheiro(d.pago)} pagos`, icone: "⚑" });
+      else if (d.saldo > 0.5) itens.push({ data: estado.config.fim, titulo: `${d.nome} não quita`, valor: `Faltam ${dinheiro(d.saldo)}`, icone: "!", alerta: true });
+    }
+    for (const ev of estado.eventos) if (dataValida(ev.data) && L.length && ev.data <= L[L.length - 1].data) itens.push({ data: ev.data, titulo: ev.nome || "Evento", valor: `${dinheiro(num(ev.valor))} ${ev.tipo === "entrada" ? "entram" : "saem"}`, icone: ev.tipo === "entrada" ? "↧" : "◆" });
+    for (const m of estado.metas) {
+      const alvo = num(m.valor);
+      const chegou = L.find(l => l.saldo >= alvo);
+      if (chegou && (!dataValida(m.data) || chegou.data <= m.data)) itens.push({ data: chegou.data, titulo: m.nome || "Meta", valor: `${dinheiro(chegou.saldo)} guardados`, icone: "★" });
+      else itens.push({ data: dataValida(m.data) ? m.data : estado.config.fim, titulo: m.nome || "Meta", valor: chegou ? `Chega só em ${dataCurta(chegou.data)}` : "Não chega no plano", icone: "!", alerta: true });
+    }
+    itens.sort((a, b) => a.data.localeCompare(b.data));
+    $("marcos").innerHTML = itens.length ? itens.map((it, i) => `
+      <div class="card marco${it.alerta ? " alerta" : ""}">
+        <div class="num"><span class="bola" aria-hidden="true">${esc(it.icone)}</span><span>${String(i + 1).padStart(2, "0")}</span></div>
+        <div class="rotulo" style="margin-top:16px;font-size:10px">${esc(dataValida(it.data) ? dataCurta(it.data).toUpperCase() : "")}</div>
+        <h3>${esc(it.titulo)}</h3>
+        <b>${esc(it.valor)}</b>
+      </div>`).join("") : '<div class="card vazio">Cadastre dívidas, metas ou gastos únicos em Planejar para ver seus marcos.</div>';
+  }
+
+  function renderDicas(p) {
+    const L = p.linhas, dicas = [];
+    const negs = L.filter(l => l.saldo < 0);
+    if (negs.length) dicas.push({ ruim: true, t: `Em ${negs.length} quinzena(s) o saldo fica negativo, a primeira em ${dataCurta(negs[0].data)}. Adie um gasto grande ou corte uma saída antes disso.` });
+    const meses = L.filter(l => l.primeiroDoMes);
+    for (const d of p.dividas) {
+      if (d.saldo > 0.5) {
+        const inicio = d.inicio || anoMes(L[0] ? L[0].data : "");
+        const n = meses.filter(l => anoMes(l.data) >= inicio).length;
+        const orig = estado.dividas.find(x => (x.nome || "Dívida") === d.nome);
+        const nova = parcelaPara(num(orig && orig.total), d.juros, n);
+        dicas.push({ ruim: true, t: `${d.nome} não quita até o fim do plano (faltam ${dinheiro(d.saldo)}). Com parcela de ${dinheiro(Math.ceil(nova))} por mês ela quita a tempo.` });
+      }
+      if (d.juros > 0 && d.parcela > 0 && d.parcela <= num((estado.dividas.find(x => (x.nome || "Dívida") === d.nome) || {}).total) * d.juros / 100) dicas.push({ ruim: true, t: `A parcela de ${d.nome} não cobre nem os juros. A dívida cresce todo mês.` });
+    }
+    const comJuros = p.dividas.filter(d => d.juros > 0).sort((a, b) => b.juros - a.juros);
+    if (comJuros.length >= 1 && p.dividas.length >= 2) dicas.push({ t: `Sobrou dinheiro? Coloque primeiro em ${comJuros[0].nome}, que tem o maior juros (${comJuros[0].juros.toLocaleString("pt-BR")}% ao mês). Cada $1 ali rende mais que em qualquer poupança.` });
+    for (const m of estado.metas) {
+      if (!dataValida(m.data)) continue;
+      const ate = L.filter(l => l.data <= m.data);
+      if (!ate.length) continue;
+      const saldoNaData = ate[ate.length - 1].saldo, falta = num(m.valor) - saldoNaData;
+      if (falta > 0) dicas.push({ t: `Para "${m.nome || "sua meta"}" chegar em ${dataCurta(m.data)}, guarde mais ${dinheiro(Math.ceil(falta / ate.length))} por quinzena (faltam ${dinheiro(falta)}).` });
+    }
+    const totSai = L.reduce((a, l) => a + l.sai + l.div, 0), totEnt = L.reduce((a, l) => a + l.ent, 0);
+    if (totEnt > 0) {
+      const taxa = (totEnt - totSai) / totEnt * 100;
+      dicas.push({ ruim: taxa < 10, t: `Você guarda ${Math.round(taxa)}% do que entra. ${taxa >= 20 ? "Excelente: acima dos 20% que costumam ser a referência." : taxa >= 10 ? "Bom começo. Chegar a 20% acelera muito o plano." : "Abaixo de 10%: vale rever as saídas fixas."}` });
+      const reserva = L.length ? (totSai / L.length) * 2 * 3 : 0;
+      if (reserva > 0) dicas.push({ t: `Antes de investir, mantenha uma reserva de emergência de uns 3 meses de gastos: cerca de ${dinheiro(reserva)} no seu caso.` });
+    }
+    if (!dicas.length) dicas.push({ t: "Preencha suas entradas e saídas em Planejar para eu sugerir ajustes." });
+    $("dicas").innerHTML = dicas.map(d => `<div class="dica${d.ruim ? " ruim" : ""}"><span aria-hidden="true">${d.ruim ? "⚠" : "💡"}</span><div>${esc(d.t)}</div></div>`).join("");
+  }
+
+  /* ================= Render: quinzenas ================= */
+  let filtro = "todas";
+  function renderQuinzenas(p) {
+    const L = p.linhas, ac = acompanhamento(estado, L);
+    $("q-feitas").textContent = `${ac.feitas}/${L.length}`;
+    $("q-feitas-s").textContent = L.length ? `${Math.round(ac.feitas / L.length * 100)}% do plano` : "";
+    $("q-real").textContent = dinheiro(ac.real);
+    $("q-real-s").textContent = "Saldo de hoje + o que você registrou";
+    $("q-prev").textContent = dinheiro(p.saldoFinal);
+    $("q-prev-s").textContent = L.length ? `Em ${dataLonga(L[L.length - 1].data)}` : "";
+    const lista = L.map((l, i) => ({ l, i, a: estado.acomp[l.data] || {} }))
+      .filter(({ a }) => filtro === "todas" || (filtro === "feitas" ? a.feito : !a.feito));
+    $("lista-q").innerHTML = lista.length ? lista.map(({ l, i, a }) => `
+      <div class="card q${a.feito ? " feita" : ""}">
+        <div class="data"><b>${esc(dataLonga(l.data))}</b><small>Quinzena ${i + 1}</small>${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
+        <div class="c"><small>Entrada</small><b>${dinheiro(l.ent)}</b></div>
+        <div class="c"><small>Total que sai</small><b>${dinheiro(l.sai + l.div)}</b></div>
+        <div class="c"><small>${l.guardar >= 0 ? "Guardar" : "Tirar da poupança"}</small><b class="${l.guardar < 0 ? "neg" : ""}">${sinal(l.guardar)}</b></div>
+        <div class="c"><small>Saldo projetado</small><b class="${l.saldo < 0 ? "neg" : ""}">${dinheiro(l.saldo)}</b></div>
+        <div class="acomp">
+          <input type="number" step="0.01" placeholder="${Math.round(l.guardar)}" value="${a.real === undefined || a.real === "" ? "" : esc(a.real)}" data-real="${l.data}" aria-label="Valor guardado de verdade em ${esc(dataLonga(l.data))}">
+          <label><input type="checkbox" data-feito="${l.data}" ${a.feito ? "checked" : ""}> Concluída</label>
+        </div>
+      </div>`).join("") : '<div class="card vazio">Nenhuma quinzena aqui.</div>';
+  }
+
+  $("filtros").addEventListener("click", e => {
+    const b = e.target.closest("[data-f]");
+    if (!b) return;
+    filtro = b.dataset.f;
+    document.querySelectorAll("#filtros button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderQuinzenas(projetar(estado));
+  });
+
+  $("lista-q").addEventListener("change", e => {
+    const t = e.target;
+    const data = t.dataset.feito || t.dataset.real;
+    if (!data) return;
+    if (!pronto) { renderTudo(); return; }
+    const a = { ...(estado.acomp[data] || {}) };
+    if (t.dataset.feito) a.feito = t.checked;
+    else a.real = t.value === "" ? "" : num(t.value);
+    estado.acomp[data] = a;
+    alterou();
+    renderGeral(projetar(estado));
+    if (t.dataset.feito) renderQuinzenas(projetar(estado));
+  });
+
+  /* ================= Render: planejar ================= */
+  const MESES_OPC = [["quinzena", "Por quinzena"], ["mes", "Por mês"]];
+  const TABELAS = {
+    entradas: { novo: () => ({ nome: "", valor: 0, freq: "quinzena", de: "", ate: "" }), cols: [
+      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor ($)", tipo: "number" },
+      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
+    saidas: { novo: () => ({ nome: "", valor: 0, freq: "mes", de: "", ate: "" }), cols: [
+      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor ($)", tipo: "number" },
+      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
+    dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, juros: 0, inicio: "" }), cols: [
+      { c: "nome", t: "Dívida", tipo: "text" }, { c: "total", t: "Quanto deve ($)", tipo: "number" },
+      { c: "parcela", t: "Paga por mês ($)", tipo: "number" }, { c: "juros", t: "Juros (% ao mês)", tipo: "number" }, { c: "inicio", t: "1ª parcela (mês)", tipo: "month" }] },
+    metas: { novo: () => ({ nome: "", valor: 0, data: "" }), cols: [
+      { c: "nome", t: "Plano", tipo: "text" }, { c: "valor", t: "Juntar ($)", tipo: "number" }, { c: "data", t: "Até", tipo: "date" }] },
+    eventos: { novo: () => ({ nome: "", tipo: "saida", valor: 0, data: "" }), cols: [
+      { c: "nome", t: "O quê", tipo: "text" }, { c: "tipo", t: "Tipo", tipo: "select", opc: [["saida", "Sai"], ["entrada", "Entra"]] },
+      { c: "valor", t: "Valor ($)", tipo: "number" }, { c: "data", t: "Data", tipo: "date" }] }
+  };
+  const NUMERICOS = new Set(["valor", "total", "parcela", "juros"]);
+
+  function renderTabela(k) {
+    const def = TABELAS[k], linhas = estado[k];
+    const cab = def.cols.map(col => `<th>${esc(col.t)}</th>`).join("") + "<th></th>";
+    const corpo = linhas.map((item, i) => "<tr>" + def.cols.map(col => {
+      const v = item[col.c] ?? "";
+      const attrs = `data-k="${k}" data-i="${i}" data-c="${col.c}" aria-label="${esc(col.t)} (linha ${i + 1})"`;
+      if (col.tipo === "select") return `<td><select ${attrs}>${col.opc.map(([val, txt]) => `<option value="${val}"${v === val ? " selected" : ""}>${esc(txt)}</option>`).join("")}</select></td>`;
+      const extra = col.tipo === "number" ? ' step="0.01" inputmode="decimal"' : col.tipo === "text" ? ' maxlength="60"' : "";
+      return `<td><input type="${col.tipo}" value="${esc(v)}"${extra} ${attrs}></td>`;
+    }).join("") + `<td><button class="x" data-del="${k}" data-i="${i}" aria-label="Remover linha ${i + 1}">✕</button></td></tr>`).join("");
+    $("t-" + k).innerHTML = (linhas.length ? `<table class="tab"><thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody></table>` : '<p class="vazio">Nada aqui ainda.</p>') +
+      `<button class="btn btn-claro btn-mini" style="margin-top:10px" data-add="${k}">+ Adicionar</button>`;
+  }
+
+  function renderResumos(p) {
+    $("r-dividas").innerHTML = p.dividas.map(d => `<div>${esc(d.nome)}: ${d.quitada ? `quita em <b>${esc(dataLonga(d.quitada))}</b>, total pago ${esc(dinheiro(d.pago))}` : d.saldo > 0.5 ? `<b class="neg">não quita no plano</b>, faltam ${esc(dinheiro(d.saldo))}` : "sem valor"}</div>`).join("");
+    const L = p.linhas;
+    $("r-metas").innerHTML = estado.metas.map(m => {
+      const alvo = num(m.valor), chegou = L.find(l => l.saldo >= alvo);
+      const ok = chegou && (!dataValida(m.data) || chegou.data <= m.data);
+      return `<div>${esc(m.nome || "Meta")}: ${ok ? `chega em <b>${esc(dataLonga(chegou.data))}</b>` : chegou ? `<b class="neg">atrasa</b>, chega em ${esc(dataLonga(chegou.data))}` : `<b class="neg">não chega no plano</b>`}</div>`;
+    }).join("");
+  }
+
+  function renderPlanejar() {
+    const c = estado.config;
+    document.querySelectorAll("[data-cfg]").forEach(el => { el.value = c[el.dataset.cfg] ?? ""; });
+    Object.keys(TABELAS).forEach(renderTabela);
+    renderResumos(projetar(estado));
+  }
+
+  const plan = $("v-planejar");
+  plan.addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.cfg) {
+      const k = t.dataset.cfg;
+      estado.config[k] = k === "saldoInicial" || k === "meta" ? (t.value === "" ? 0 : num(t.value)) : t.value;
+    } else if (t.dataset.k) {
+      const item = estado[t.dataset.k][Number(t.dataset.i)];
+      item[t.dataset.c] = NUMERICOS.has(t.dataset.c) ? (t.value === "" ? 0 : num(t.value)) : t.value;
+    } else return;
+    alterou();
+    const p = projetar(estado);
+    renderResumos(p);
+    renderGeral(p);
+  });
+  plan.addEventListener("click", e => {
+    const add = e.target.closest("[data-add]"), del = e.target.closest("[data-del]");
+    if (add) { estado[add.dataset.add].push(TABELAS[add.dataset.add].novo()); renderTabela(add.dataset.add); }
+    else if (del) { estado[del.dataset.del].splice(Number(del.dataset.i), 1); renderTabela(del.dataset.del); }
+    else return;
+    alterou();
+    const p = projetar(estado);
+    renderResumos(p);
+    renderGeral(p);
+  });
+
+  /* ================= Navegação ================= */
+  const VIEWS = ["geral", "quinzenas", "planejar"];
+  function mostrar() {
+    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "geral";
+    document.querySelectorAll("[data-pane]").forEach(s => { s.hidden = s.dataset.pane !== v; });
+    document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (v === "quinzenas") renderQuinzenas(projetar(estado));
+    if (v === "planejar") renderPlanejar();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", mostrar);
+
+  function renderTudo() {
+    $("aviso-exemplo").hidden = !exemplo;
+    const p = projetar(estado);
+    renderGeral(p);
+    mostrar();
+  }
+
+  $("zerar").addEventListener("click", () => {
+    if (!pronto) return;
+    const cfg = estado.config;
+    estado = VAZIO();
+    estado.config = { ...cfg };
+    alterou();
+    renderTudo();
+  });
+
+  /* ================= Salvar ================= */
+  let timer = null, gravando = false, pendente = false;
+  function statusSalvo(t) { $("salvo").textContent = t; }
+  function alterou() {
+    if (!pronto || !salvarEm) return;
+    if (exemplo) { exemplo = false; $("aviso-exemplo").hidden = true; }
+    statusSalvo("Salvando…");
+    clearTimeout(timer);
+    timer = setTimeout(gravar, 700);
+  }
+  async function gravar() {
+    if (gravando) { pendente = true; return; }
+    gravando = true;
+    try {
+      await salvarEm(JSON.parse(JSON.stringify(estado)));
+      statusSalvo(modoLocal ? "Salvo neste navegador" : "Salvo na sua conta ✓");
+    } catch (e) {
+      statusSalvo("Não salvou. Tente de novo.");
+    } finally {
+      gravando = false;
+      if (pendente) { pendente = false; gravar(); }
+    }
+  }
+
+  let modoLocal = false;
+  const CHAVE = "meu2027-plano-v1";
+  function usarLocal(msg) {
+    modoLocal = true;
+    try {
+      const raw = localStorage.getItem(CHAVE);
+      if (raw) { estado = normalizar(JSON.parse(raw)); exemplo = false; }
+    } catch (e) { /* sem armazenamento local */ }
+    salvarEm = async obj => { localStorage.setItem(CHAVE, JSON.stringify(obj)); };
+    const av = $("aviso-armazenamento");
+    av.textContent = msg;
+    av.hidden = false;
+    statusSalvo(exemplo ? "Ainda não salvo" : "Salvo neste navegador");
+    ficarPronto();
+  }
+
+  function ficarPronto() {
+    pronto = true;
+    $("plan-campos").disabled = false;
+    renderTudo();
+    if (location.hash.slice(1) === "planejar") renderPlanejar();
+  }
+
+  async function iniciar() {
+    renderTudo();
+    if (!(window.claude && typeof window.claude.use === "function")) return usarLocal("Seus dados ficam salvos só neste navegador. Abra pelo Claude para salvar na sua conta.");
+    const limite = new Promise(r => setTimeout(() => r("tempo"), 10000));
+    const carregar = (async () => {
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+      if (!db || !user) return null;
+      const id = await user.id();
+      const ref = db.doc(`data/users/${id}/plano`);
+      const snap = await new Promise((res, rej) => {
+        let parar = null, fim = false;
+        const pronto = s => { if (fim) return; if (s.exists || !s.metadata || !s.metadata.fromCache) { fim = true; if (parar) parar(); res(s); } };
+        parar = ref.onSnapshot(pronto, err => { if (!fim) { fim = true; if (parar) parar(); rej(err); } });
+        if (fim && parar) parar();
+      });
+      return { ref, snap };
+    })().catch(() => null);
+    const r = await Promise.race([carregar, limite]);
+    if (!r || r === "tempo") return usarLocal("Não consegui acessar sua conta agora. Por enquanto, seus dados ficam salvos só neste navegador.");
+    if (r.snap.exists) { estado = normalizar(r.snap.data()); exemplo = false; }
+    salvarEm = obj => r.ref.set(obj);
+    statusSalvo(exemplo ? "Ainda não salvo" : "Salvo na sua conta ✓");
+    ficarPronto();
+  }
+
+  // exposto só para o teste automático do cálculo
+  window.__meu2027 = { projetar, gerarPeriodos, parcelaPara, normalizar };
+  iniciar();
+})();
+</script>
+</body>
+</html>
