@@ -113,6 +113,15 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .neg{color:var(--ruim)}
 .q .acomp{display:flex;gap:8px;align-items:center;justify-content:flex-end}
 .q-det{border-top:1px solid var(--linha);margin-top:16px;padding-top:14px}
+.tiles-q{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tiles-q div{background:#f4f1e7;border-radius:12px;padding:10px 12px}.tiles-q small{display:block;font-size:13px;color:var(--suave)}.tiles-q b{font-size:17px}
+.contas{display:grid;gap:8px}
+.conta{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:#fff}
+.conta input{width:22px;height:22px;accent-color:#2f7a4c;margin:0}
+.conta label{cursor:pointer}.conta .nm{display:block;font-weight:600}.conta label small{display:block;font-size:13px;color:var(--suave)}
+.conta.paga{background:#eef6f0;border-color:#cfe6d6}.conta.paga .nm{text-decoration:line-through;color:var(--suave)}
+details.editar-q{margin-top:16px}details.editar-q > summary{cursor:pointer;font-weight:600;color:var(--marinho);min-height:44px;display:flex;align-items:center}
+details.editar-q[open] > summary{margin-bottom:8px}
 .grupos{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .grupo-t{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--suave);font-weight:600;margin-bottom:8px}
 .item{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 90px 34px;gap:6px;margin-bottom:6px;align-items:center}
@@ -169,6 +178,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 [hidden]{display:none!important}
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.duas{grid-template-columns:1fr}
+  .tiles-q{grid-template-columns:repeat(3,minmax(0,1fr))}.conta{grid-template-columns:24px minmax(0,1fr) auto}.conta .btn{grid-column:2/-1;justify-self:start}
   .q-resumo{grid-template-columns:1fr 1fr}.q .data{grid-column:1/-1}.q .acomp{grid-column:1/-1;justify-content:flex-start}
   .grupos{grid-template-columns:1fr}
 }
@@ -359,8 +369,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
           <div id="divisao-plan" style="margin-top:16px"></div>
         </details>
         <details class="card bloco"><summary><h2>Quanto entra</h2></summary><p>Salário e outras rendas. O valor vale para todas as quinzenas. Se numa quinzena entrar mais ou menos, ajuste em Quinzenas › Editar valores.</p><div id="t-entradas"></div></details>
-        <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês. Se numa quinzena gastar diferente, ajuste em Quinzenas › Editar valores.</p><div id="t-saidas"></div></details>
-        <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, o valor da parcela, se paga por mês ou por quinzena, e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês. Em contas por mês, "Vence dia" coloca a conta no último pagamento antes do vencimento (vazio = primeiro pagamento do mês). Se numa quinzena gastar diferente, ajuste em Quinzenas.</p><div id="t-saidas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, o valor da parcela, se paga por mês ou por quinzena, o dia do vencimento (só para por mês) e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
         <details class="card bloco"><summary><h2>Planos de juntar dinheiro</h2></summary><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></details>
         <details class="card bloco"><summary><h2>Gastos e entradas de uma vez</h2></summary><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></details>
         <details class="card bloco">
@@ -457,6 +467,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
   const dinheiro = v => (v < 0 ? "-" : "") + "$" + Math.round(Math.abs(v)).toLocaleString("pt-BR");
+  const diaOk = x => { const n = Math.round(num(x)); return n >= 1 && n <= 31 ? n : 0; };
+  const proxMes = m => { let [a, b] = m.split("-").map(Number); if (++b > 12) { b = 1; a++; } return `${a}-${String(b).padStart(2, "0")}`; };
+  const vencimento = (M, dia) => { const [a, b] = M.split("-").map(Number); return `${M}-${String(Math.min(dia, new Date(Date.UTC(a, b, 0)).getUTCDate())).padStart(2, "0")}`; };
   const sinal = v => (v >= 0 ? "+" : "-") + "$" + Math.round(Math.abs(v)).toLocaleString("pt-BR");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const dataValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "") && !isNaN(paraData(s));
@@ -491,7 +504,20 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   function projetar(s) {
     const datas = gerarPeriodos(s.config);
-    const dividas = s.dividas.map(d => ({ nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), quinzenal: d.freq === "quinzena", inicio: d.inicio || "", pago: 0, quitada: null }));
+    // Contas por mês com "vence dia": caem no último pagamento antes do vencimento (pode ser no fim do mês anterior).
+    const primeiroIdx = {};
+    datas.forEach((d, i) => { if (!(anoMes(d) in primeiroIdx)) primeiroIdx[anoMes(d)] = i; });
+    const ultimoMes = datas.length ? anoMes(datas[datas.length - 1]) : "";
+    const slot = (M, dia) => {
+      if (M > ultimoMes) return -1;
+      if (!dia) return M in primeiroIdx ? primeiroIdx[M] : -1;
+      const v = vencimento(M, dia);
+      let k = -1;
+      for (let j = 0; j < datas.length && datas[j] <= v; j++) k = j;
+      return k;
+    };
+    const mesesAqui = (i, dia) => { const m = anoMes(datas[i]); return [m, proxMes(m)].filter(M => slot(M, dia) === i); };
+    const dividas = s.dividas.map(d => ({ dia: diaOk(d.dia), nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), quinzenal: d.freq === "quinzena", inicio: d.inicio || "", pago: 0, quitada: null }));
     let saldo = num(s.config.saldoInicial);
     const linhas = [];
     datas.forEach((data, i) => {
@@ -499,7 +525,12 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       const prox = datas[i + 1];
       const plano = [], tags = [];
       for (const e of s.entradas) if (ativo(e, data) && (e.freq !== "mes" || primeiroDoMes)) plano.push({ tipo: "entrada", nome: e.nome || "Entrada", valor: num(e.valor), onde: "", cat: e.cat || "Salário" });
-      for (const e of s.saidas) if (ativo(e, data) && (e.freq !== "mes" || primeiroDoMes)) plano.push({ tipo: "saida", nome: e.nome || "Saída", valor: num(e.valor), onde: "", cat: e.cat || "Outros" });
+      for (const e of s.saidas) {
+        if (!ativo(e, data)) continue;
+        const dia = diaOk(e.dia);
+        for (const M of e.freq === "mes" ? mesesAqui(i, dia) : [""])
+          plano.push({ tipo: "saida", nome: e.nome || "Saída", valor: num(e.valor), onde: "", cat: e.cat || "Outros", vence: M && dia ? vencimento(M, dia) : "" });
+      }
       for (const ev of s.eventos) {
         if (!dataValida(ev.data)) continue;
         // evento cai na quinzena que o contém; os anteriores ao início caem na primeira
@@ -510,13 +541,12 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         tags.push({ txt: ev.nome || "Evento", saque: !entra });
       }
       for (const d of dividas) {
-        if (!primeiroDoMes && !d.quinzenal) continue;
-        {
-          if (d.saldo <= 0.005 || (d.inicio && anoMes(data) < d.inicio)) continue;
-          if (primeiroDoMes) d.saldo *= 1 + d.juros / 100; // juros são ao mês
+        for (const M of d.quinzenal ? [anoMes(data)] : mesesAqui(i, d.dia)) {
+          if (d.saldo <= 0.005 || (d.inicio && M < d.inicio)) continue;
+          if (!d.quinzenal || primeiroDoMes) d.saldo *= 1 + d.juros / 100; // juros são ao mês
           const pg = Math.min(d.parcela, d.saldo);
           d.saldo -= pg; d.pago += pg;
-          if (pg > 0) plano.push({ tipo: "saida", nome: `Parcela ${d.nome}`, valor: pg, onde: "", cat: "Dívida" });
+          if (pg > 0) plano.push({ tipo: "saida", nome: `Parcela ${d.nome}`, valor: pg, onde: "", cat: "Dívida", vence: !d.quinzenal && d.dia ? vencimento(M, d.dia) : "" });
           if (d.saldo <= 0.005 && pg > 0) { d.saldo = 0; d.quitada = data; tags.push({ txt: `${d.nome} quitada` }); }
         }
       }
@@ -759,8 +789,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   /* ================= Render: quinzenas ================= */
-  let filtro = "todas", proxData = null, abrirData = null;
-  const abertas = new Set();
+  let filtro = "todas", proxData = null, abrirData = null, abriuAtual = false;
+  const abertas = new Set(), editando = new Set();
 
   function opcoes(lista, v) {
     const l = !v || lista.includes(v) ? lista : [...lista, v];
@@ -783,6 +813,33 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     }).join("");
   }
 
+  // Cada saída tem uma chave pelo nome (e a ordem, se o nome repete) para guardar se já foi paga.
+  function contasDe(l) {
+    const vistos = {}, pagos = (estado.acomp[l.data] || {}).pagos || {};
+    return l.itens.map((it, j) => ({ it, j })).filter(x => x.it.tipo === "saida").map(x => {
+      const n = x.it.nome || "Saída", k = `${n}#${vistos[n] = (vistos[n] || 0) + 1}`;
+      return { ...x, chave: k, pago: !!pagos[k] };
+    });
+  }
+  const POTE_VOCE = ["Lazer", "Compras", "Outros"];
+  function resumoQ(l) {
+    const cs = contasDe(l), so = c => cs.filter(x => c.includes(x.it.cat)).reduce((a, x) => a + num(x.it.valor), 0);
+    const falta = cs.filter(x => !x.pago);
+    return { ent: l.ent, sai: l.sai, sobrou: l.ent - l.sai, investiu: so(["Investimento"]), voce: so(POTE_VOCE), falta: falta.reduce((a, x) => a + num(x.it.valor), 0), nFalta: falta.length, n: cs.length };
+  }
+  function contasHTML(l, ultima) {
+    const cs = contasDe(l), r = resumoQ(l);
+    const tiles = [["Entrou", dinheiro(r.ent)], ["Saiu", dinheiro(r.sai)], ["Sobrou (guardado)", sinal(r.sobrou), r.sobrou < 0], ["Investido", dinheiro(r.investiu)], ["Pra mim", dinheiro(r.voce)], ["Falta pagar", dinheiro(r.falta), r.falta > 0]];
+    return `<div class="tiles-q">${tiles.map(([t, v, ruim]) => `<div><small>${t}</small><b${ruim ? ' class="neg"' : ""}>${esc(v)}</b></div>`).join("")}</div>
+      <div class="grupo-t" style="margin-top:16px">Contas desta quinzena · ${r.n - r.nFalta} de ${r.n} pagas</div>
+      <div class="contas">${cs.length ? cs.map(c => `<div class="conta${c.pago ? " paga" : ""}">
+          <input type="checkbox" id="pg-${l.data}-${c.j}" data-pago="${l.data}" data-chave="${esc(c.chave)}"${c.pago ? " checked" : ""}>
+          <label for="pg-${l.data}-${c.j}"><span class="nm">${esc(c.it.nome || "Saída")}</span><small>${esc(c.it.cat || "Outros")}${c.it.vence ? ` · vence ${esc(dataCurta(c.it.vence))}` : ""}${c.it.veio ? " · veio da quinzena anterior" : ""}</small></label>
+          <b>${esc(dinheiro(num(c.it.valor)))}</b>
+          ${!c.pago && !ultima ? `<button type="button" class="btn btn-claro btn-mini" data-mover="${l.data}" data-j="${c.j}" aria-label="Pagar ${esc(c.it.nome || "esta conta")} na próxima quinzena">Próxima →</button>` : "<span></span>"}
+        </div>`).join("") : '<p class="vazio">Nenhuma conta nesta quinzena.</p>'}</div>`;
+  }
+
   function renderQuinzenasKpis(p) {
     const L = p.linhas, ac = acompanhamento(estado, L);
     $("q-feitas").textContent = `${ac.feitas}/${L.length}`;
@@ -797,6 +854,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     renderQuinzenasKpis(p);
     const hoje = hojeISO();
     const atual = (p.linhas.filter(l => l.data <= hoje).pop() || {}).data;
+    if (!abriuAtual && atual) { abertas.add(atual); abriuAtual = true; }
     const lista = p.linhas.map((l, i) => ({ l, i, a: estado.acomp[l.data] || {} }))
       .filter(({ a }) => filtro === "todas" || (filtro === "feitas" ? a.feito : !a.feito));
     $("lista-q").innerHTML = lista.length ? lista.map(({ l, i, a }) => {
@@ -804,19 +862,23 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       return `
       <div class="card q${a.feito ? " feita" : ""}" id="q-${l.data}">
         <div class="q-resumo">
-          <div class="data"><b>${esc(dataLonga(l.data))}</b><small>Quinzena ${i + 1}</small>${l.data === atual ? '<div><span class="tag agora">agora</span></div>' : ""}${l.real ? '<div data-tag-real><span class="tag">valores reais</span></div>' : ""}${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
+          <div class="data"><b>${esc(dataLonga(l.data))}</b><small>Quinzena ${i + 1}</small>${l.data <= hoje && resumoQ(l).nFalta ? `<div><span class="tag saque">falta pagar ${esc(dinheiro(resumoQ(l).falta))}</span></div>` : ""}${l.data === atual ? '<div><span class="tag agora">agora</span></div>' : ""}${l.real ? '<div data-tag-real><span class="tag">valores reais</span></div>' : ""}${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
           <div class="c"><small>Entrada</small><b data-s="ent"></b></div>
           <div class="c"><small>Total que sai</small><b data-s="sai"></b></div>
           <div class="c"><small data-s="gl"></small><b data-s="gd"></b></div>
           <div class="c"><small>Saldo projetado</small><b data-s="saldo"></b></div>
           <div class="acomp">
-            <button class="btn btn-claro btn-mini" data-abrir="${l.data}" aria-expanded="${aberta}">${aberta ? "Fechar" : "Editar valores"}</button>
+            <button class="btn btn-claro btn-mini" data-abrir="${l.data}" aria-expanded="${aberta}">${aberta ? "Fechar" : "Abrir contas"}</button>
             <label><input type="checkbox" data-feito="${l.data}" ${a.feito ? "checked" : ""}> Concluída</label>
           </div>
         </div>
         ${aberta ? `<div class="q-det">
-          <p class="mini-real">${l.real ? 'Estes são os valores reais desta quinzena. <button class="btn btn-claro btn-mini" data-q-reset="' + l.data + '">Voltar ao planejado</button>' : "Estes são os valores planejados. Mude o que foi diferente e anote pra onde foi cada dinheiro."}</p>
-          <div class="grupos">${itensHTML(l)}</div>
+          ${contasHTML(l, i === p.linhas.length - 1)}
+          <details class="editar-q"${editando.has(l.data) ? " open" : ""} data-editar="${l.data}">
+            <summary>Editar valores desta quinzena</summary>
+            <p class="mini-real">${l.real ? 'Estes são os valores reais desta quinzena. <button class="btn btn-claro btn-mini" data-q-reset="' + l.data + '">Voltar ao planejado</button>' : "Estes são os valores planejados. Mude o que foi diferente e anote pra onde foi cada dinheiro."}</p>
+            <div class="grupos">${itensHTML(l)}</div>
+          </details>
         </div>` : ""}
       </div>`;
     }).join("") : '<div class="card vazio">Nenhuma quinzena aqui.</div>';
@@ -865,7 +927,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   $("lista-q").addEventListener("click", e => {
-    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset]");
+    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset],[data-mover]");
     if (!t) return;
     if (t.dataset.abrir) {
       const d = t.dataset.abrir;
@@ -873,7 +935,12 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       return renderQuinzenas(projetar(estado));
     }
     if (!pronto) return;
-    if (t.dataset.qAdd) {
+    if (t.dataset.mover) {
+      const datas = projetar(estado).linhas.map(x => x.data), prox = datas[datas.indexOf(t.dataset.mover) + 1];
+      if (!prox) return;
+      const [it] = itensReais(t.dataset.mover).splice(Number(t.dataset.j), 1);
+      if (it) itensReais(prox).push({ ...it, veio: true });
+    } else if (t.dataset.qAdd) {
       const tipo = t.dataset.tipo;
       itensReais(t.dataset.qAdd).push({ tipo, nome: "", valor: 0, onde: "", cat: tipo === "entrada" ? "Extra" : "Outros" });
     } else if (t.dataset.qDel) {
@@ -898,8 +965,21 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     depoisDeMudar(false);
   });
 
+  $("lista-q").addEventListener("toggle", e => {
+    const d = e.target.dataset && e.target.dataset.editar;
+    if (d) { if (e.target.open) editando.add(d); else editando.delete(d); }
+  }, true);
+
   $("lista-q").addEventListener("change", e => {
     const t = e.target;
+    if (t.dataset.pago) {
+      if (!pronto) { t.checked = !t.checked; return; }
+      const a = { ...(estado.acomp[t.dataset.pago] || {}) };
+      a.pagos = { ...(a.pagos || {}) };
+      if (t.checked) a.pagos[t.dataset.chave] = true; else delete a.pagos[t.dataset.chave];
+      estado.acomp[t.dataset.pago] = a;
+      return depoisDeMudar(true);
+    }
     if (!t.dataset.feito) return;
     if (!pronto) { t.checked = !t.checked; return; }
     estado.acomp[t.dataset.feito] = { ...(estado.acomp[t.dataset.feito] || {}), feito: t.checked };
@@ -915,10 +995,10 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     saidas: { novo: () => ({ nome: "", valor: 0, freq: "mes", cat: "Outros" }), cols: [
       { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" },
-      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }] },
+      { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "dia", t: "Vence dia", tipo: "number", ex: "10" }] },
     dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, freq: "mes", juros: 0, inicio: "" }), cols: [
       { c: "nome", t: "Dívida", tipo: "text", ex: "Cartão Nubank" }, { c: "total", t: "Quanto deve hoje", tipo: "number", un: "$", ex: "7000" },
-      { c: "parcela", t: "Valor da parcela", tipo: "number", un: "$", ex: "650" }, { c: "freq", t: "Paga", tipo: "select", opc: [["mes", "Por mês"], ["quinzena", "Por quinzena"]], padrao: "mes" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
+      { c: "parcela", t: "Valor da parcela", tipo: "number", un: "$", ex: "650" }, { c: "freq", t: "Paga", tipo: "select", opc: [["mes", "Por mês"], ["quinzena", "Por quinzena"]], padrao: "mes" }, { c: "dia", t: "Vence dia", tipo: "number", ex: "10" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
     metas: { novo: () => ({ nome: "", valor: 0, data: "" }), cols: [
       { c: "nome", t: "Plano", tipo: "text" }, { c: "valor", t: "Juntar", tipo: "number", un: "$", ex: "5000" }, { c: "data", t: "Até", tipo: "date" }] },
     eventos: { novo: () => ({ nome: "", tipo: "saida", valor: 0, data: "", cat: "Outros" }), cols: [
@@ -926,7 +1006,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" }, { c: "data", t: "Data", tipo: "date" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" }] }
   };
-  const NUMERICOS = new Set(["valor", "total", "parcela", "juros"]);
+  const NUMERICOS = new Set(["valor", "total", "parcela", "juros", "dia"]);
 
   function renderTabela(k) {
     const def = TABELAS[k], linhas = estado[k];
