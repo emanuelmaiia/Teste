@@ -101,7 +101,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .cab-pag p{color:var(--suave);margin:0 0 22px}
 .lista-q{display:grid;gap:12px}
 .q{padding:18px 22px}
-.q-resumo{display:grid;grid-template-columns:200px repeat(4,1fr) 250px;gap:14px;align-items:center}
+.q-resumo{display:grid;grid-template-columns:220px repeat(3,1fr) 250px;gap:14px;align-items:center}
 .q.feita{background:#f8f2e2;border-color:#ead9a6}
 .q .data b{display:block;font-size:16px}
 .q .data small{color:var(--suave);font-size:13px}
@@ -127,6 +127,11 @@ details.mes[open] > .lista-q{margin-top:10px}
 .lin-q input{width:100%;padding:9px 10px 9px 24px;border:1px solid var(--linha);border-radius:10px;background:#fff;text-align:right}
 .dest-q{font-size:14px;color:var(--suave);margin:8px 0 0}
 .contas{display:grid;gap:8px}
+.lin-q small{color:var(--suave);font-size:13px}
+.quit{display:block;border:0;background:none;padding:6px 0 0;color:var(--marinho3);font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer;min-height:28px}
+.proj{margin-bottom:18px}.proj h2{font:600 23px/1.15 var(--titulo);margin:0}
+.proj-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.proj-g div{background:var(--marinho);color:#fff;border-radius:14px;padding:12px 14px}.proj-g small{display:block;color:#c3cce3;font-size:13px}.proj-g b{display:block;font:700 24px/1.2 var(--sans);color:var(--ouro);margin:2px 0}
 .conta{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:8px;align-items:center;padding:8px 8px 8px 14px;border:1px solid var(--linha);border-radius:12px;background:#fff}
 .conta .nm{font-weight:600}.conta .nm small{display:block;font-weight:400;font-size:13px;color:var(--suave)}
 .mk{width:44px;height:44px;border-radius:12px;border:1px solid var(--linha);background:#fff;font-size:20px;color:var(--suave)}
@@ -193,7 +198,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.duas{grid-template-columns:1fr}
   .lin-q{grid-template-columns:minmax(0,1fr) 140px}
-  .q-resumo{grid-template-columns:1fr 1fr}.q .data{grid-column:1/-1}.q .acomp{grid-column:1/-1;justify-content:flex-start}
+  .proj-g{grid-template-columns:1fr}.proj-g div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px}.proj-g b{font-size:20px}
+  .q-resumo .c b{font-size:15px}
+  .q-resumo{grid-template-columns:repeat(3,minmax(0,1fr))}.q .data{grid-column:1/-1}.q .acomp{grid-column:1/-1;justify-content:flex-start}
   .grupos{grid-template-columns:1fr}
 }
 @media (max-width:820px){
@@ -335,12 +342,18 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       <div class="cab-pag">
         <div class="rotulo" style="color:var(--suave)">Acompanhamento quinzenal</div>
         <h1>Cada quinzena conta.</h1>
-        <p>Marque cada quinzena como concluída. Se algo foi diferente do plano, toque em <b>Editar valores</b> e anote pra onde foi o dinheiro.</p>
+        <p>Toque no mês, depois em <b>Abrir contas</b>. Marque ✓ no que pagou e preencha quanto recebeu, gastou fora das contas, guardou e investiu.</p>
       </div>
       <div class="kpis">
         <div class="card kpi"><div class="cab">Quinzenas concluídas</div><div class="valor" id="q-feitas"></div><small id="q-feitas-s"></small></div>
         <div class="card kpi"><div class="cab">Saldo real acompanhado</div><div class="valor" id="q-real"></div><small id="q-real-s"></small></div>
         <div class="card kpi"><div class="cab">Previsão no fim</div><div class="valor" id="q-prev"></div><small id="q-prev-s"></small></div>
+      </div>
+      <div class="card proj">
+        <h2>Se repetir todas as quinzenas</h2>
+        <p class="dest-q" id="proj-base" style="margin:4px 0 12px"></p>
+        <div class="proj-g" id="proj-g"></div>
+        <label class="lin-q" style="max-width:420px;margin-top:10px"><span>Rendimento ao ano (opcional)</span><span class="un suf" data-un="%"><input type="number" step="0.1" min="0" inputmode="decimal" placeholder="0" id="proj-rend"></span></label>
       </div>
       <div class="filtros" id="filtros">
         <button data-f="todas" aria-pressed="true">Todas</button>
@@ -423,7 +436,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   const VAZIO = () => ({
     versao: 1,
     config: { inicio: "2026-12-19", fim: "2027-12-31", freq: "14dias", saldoInicial: 0, meta: 25000, pEss: 50, pDiv: 15, pVoce: 15, pGuardar: 20 },
-    entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}, ultimoBackup: ""
+    entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}, quitadas: {}, ultimoBackup: ""
   });
   const EXEMPLO = () => ({
     ...VAZIO(),
@@ -464,6 +477,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       entradas: lista("entradas").map(({ de, ate, ...x }) => x), saidas: lista("saidas").map(({ de, ate, ...x }) => x), dividas: lista("dividas"),
       metas: lista("metas"), eventos: lista("eventos"),
       acomp: o.acomp && typeof o.acomp === "object" ? { ...o.acomp } : {},
+      quitadas: o.quitadas && typeof o.quitadas === "object" ? { ...o.quitadas } : {},
       ultimoBackup: typeof o.ultimoBackup === "string" ? o.ultimoBackup : ""
     };
   }
@@ -531,6 +545,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       return k;
     };
     const mesesAqui = (i, dia) => { const m = anoMes(datas[i]); return [m, proxMes(m)].filter(M => slot(M, dia) === i); };
+    // "Quitada" numa quinzena: a conta some das quinzenas seguintes
+    const quit = s.quitadas || {}, quitouAntes = (nome, data) => !!quit[nome] && quit[nome] < data;
+    const nomeBase = n => String(n || "").replace(/^Parcela /, "");
     const dividas = s.dividas.map(d => ({ dia: diaOk(d.dia), nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), quinzenal: d.freq === "quinzena", inicio: d.inicio || "", pago: 0, quitada: null }));
     let saldo = num(s.config.saldoInicial);
     const linhas = [];
@@ -540,7 +557,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       const plano = [], tags = [];
       for (const e of s.entradas) if (ativo(e, data) && (e.freq !== "mes" || primeiroDoMes)) plano.push({ tipo: "entrada", nome: e.nome || "Entrada", valor: num(e.valor), onde: "", cat: e.cat || "Salário" });
       for (const e of s.saidas) {
-        if (!ativo(e, data)) continue;
+        if (!ativo(e, data) || quitouAntes(e.nome || "Saída", data)) continue;
         const dia = diaOk(e.dia);
         for (const M of e.freq === "mes" ? mesesAqui(i, dia) : [""])
           plano.push({ tipo: "saida", nome: e.nome || "Saída", valor: num(e.valor), onde: "", cat: e.cat || "Outros", vence: M && dia ? vencimento(M, dia) : "" });
@@ -555,6 +572,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         tags.push({ txt: ev.nome || "Evento", saque: !entra });
       }
       for (const d of dividas) {
+        if (quitouAntes(d.nome, data)) { if (d.saldo > 0) { d.saldo = 0; d.quitada = quit[d.nome]; } continue; } // quitada à parte
         for (const M of d.quinzenal ? [anoMes(data)] : mesesAqui(i, d.dia)) {
           if (d.saldo <= 0.005 || (d.inicio && M < d.inicio)) continue;
           if (!d.quinzenal || primeiroDoMes) d.saldo *= 1 + d.juros / 100; // juros são ao mês
@@ -570,17 +588,18 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       const itens = real ? a.itens : plano;
       // Cada conta tem uma chave pelo nome (e a ordem, se o nome repete) para guardar a marca ✓ ou ✗.
       const marcas = a.pagos || {}, vistos = {};
-      const contas = itens.map((it, j) => ({ it, j })).filter(x => x.it.tipo === "saida").map(x => {
+      const contas = itens.map((it, j) => ({ it, j })).filter(x => x.it.tipo === "saida" && !quitouAntes(nomeBase(x.it.nome), data)).map(x => {
         const n = x.it.nome || "Saída", chave = `${n}#${vistos[n] = (vistos[n] || 0) + 1}`;
-        return { ...x, chave, marca: marcas[chave] === true ? "sim" : marcas[chave] === "nao" ? "nao" : "" };
+        return { ...x, chave, base: nomeBase(x.it.nome), marca: marcas[chave] === true ? "sim" : marcas[chave] === "nao" ? "nao" : "" };
       });
       const pramim = num(a.pramim);
       const saiContas = contas.reduce((t, c) => t + (c.marca === "nao" ? 0 : num(c.it.valor)), 0);
-      const ent = soma(itens, "entrada"), sai = saiContas + pramim;
+      const entPlano = soma(itens, "entrada"), temRecebi = a.recebi !== undefined && a.recebi !== null && a.recebi !== "";
+      const ent = temRecebi ? num(a.recebi) : entPlano, sai = saiContas + pramim;
       let guardar = ent - sai;
       if (!real && a.feito && a.real !== "" && a.real != null) guardar = num(a.real); // registro da versão anterior
       saldo += guardar;
-      linhas.push({ data, ent, sai, saiContas, pramim, guardei: num(a.guardei), investi: num(a.investi), contas, guardar, saldo, tags, primeiroDoMes, plano, itens, real });
+      linhas.push({ data, ent, entPlano, temRecebi, sai, saiContas, pramim, guardei: num(a.guardei), investi: num(a.investi), contas, guardar, saldo, tags, primeiroDoMes, plano, itens, real });
     });
     return { linhas, dividas, saldoFinal: linhas.length ? saldo : num(s.config.saldoInicial) };
   }
@@ -843,32 +862,65 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     const falta = l.contas.filter(c => !c.marca);
     return { falta: falta.reduce((a, c) => a + num(c.it.valor), 0), nFalta: falta.length };
   }
-  const campoQ = (l, k, t) => `<label class="lin-q"><span>${t}</span><span class="un pre" data-un="$"><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="0" value="${l[k] || ""}" data-qv="${l.data}" data-campo="${k}"></span></label>`;
-  function destinoTxt(l) {
-    const sobra = l.ent - l.sai, livre = sobra - l.guardei - l.investi;
-    if (!l.guardei && !l.investi) return "Coloque quanto da sobra você guardou e investiu.";
-    if (Math.abs(livre) < 0.5) return "Toda a sobra tem destino ✓";
-    return livre > 0 ? `Ainda sem destino: ${dinheiro(livre)}` : `Você destinou ${dinheiro(-livre)} a mais do que sobrou`;
+  const campoQ = (l, k, t, ph) => `<label class="lin-q"><span>${t}</span><span class="un pre" data-un="$"><input type="number" step="0.01" min="0" inputmode="decimal" placeholder="${ph ?? 0}" value="${k === "recebi" ? (l.temRecebi ? l.ent : "") : (l[k] || "")}" data-qv="${l.data}" data-campo="${k}"></span></label>`;
+  // As contas de uma quinzena, para o resumo: tudo vem da linha projetada, então cada quinzena fica com seus próprios números.
+  function contaQ(l) {
+    const meta = l.ent * num(estado.config.pGuardar ?? 20) / 100;
+    const feito = l.guardei + l.investi;
+    return { meta, feito, livre: l.ent - l.saiContas - meta, final: l.ent - l.saiContas - l.pramim - feito };
   }
+  const V = (k, v, ruim) => `<b data-v="${k}"${ruim ? ' class="neg"' : ""}>${esc(v)}</b>`;
   function contasHTML(l) {
-    const pagas = l.contas.filter(c => c.marca === "sim").length;
-    const sobra = l.ent - l.sai;
+    const r = contaQ(l), pagas = l.contas.filter(c => c.marca === "sim").length, quit = estado.quitadas || {};
     return `<div class="res-q">
-        <div class="lin-q"><span>Entrou</span><b>${esc(dinheiro(l.ent))}</b></div>
-        <div class="lin-q"><span>Saiu nas contas</span><b data-v="contas">${esc(dinheiro(l.saiContas))}</b></div>
-        ${campoQ(l, "pramim", "Gastei pra mim")}
-        <div class="lin-q total"><span>Sobrou</span><b data-v="sobrou" class="${sobra < 0 ? "neg" : ""}">${esc(sinal(sobra))}</b></div>
+        ${campoQ(l, "recebi", "Recebi", Math.round(l.entPlano))}
+        <div class="lin-q"><span>Contas obrigatórias</span>${V("contas", dinheiro(l.saiContas))}</div>
+        <div class="lin-q"><span>Meta guardar/investir <small>(${Math.round(num(estado.config.pGuardar ?? 20))}%)</small></span>${V("meta", dinheiro(r.meta))}</div>
+        <div class="lin-q total"><span>Posso gastar livre</span>${V("livre", sinal(r.livre), r.livre < 0)}</div>
+      </div>
+      <div class="res-q" style="margin-top:14px">
+        ${campoQ(l, "pramim", "Gastei fora das contas")}
         ${campoQ(l, "guardei", "Guardei")}
         ${campoQ(l, "investi", "Investi")}
+        <div class="lin-q total"><span>Sobra final</span>${V("final", sinal(r.final), r.final < 0)}</div>
         <p class="dest-q" data-v="destino">${esc(destinoTxt(l))}</p>
       </div>
-      <div class="grupo-t" style="margin-top:18px">Contas · ${pagas} de ${l.contas.length} pagas</div>
+      <div class="row-b" style="margin-top:12px"><button type="button" class="btn btn-ouro" data-salvar>Salvar</button><span class="dest-q" data-salvo></span></div>
+      <div class="grupo-t" style="margin-top:20px">Contas · ${pagas} de ${l.contas.length} pagas</div>
       <div class="contas">${l.contas.length ? l.contas.map(c => `<div class="conta ${c.marca}">
-          <span class="nm">${esc(c.it.nome || "Saída")}<small>${esc(dinheiro(num(c.it.valor)))}${c.it.vence ? ` · vence ${esc(dataCurta(c.it.vence))}` : ""}${c.marca === "nao" ? " · não paguei" : ""}</small></span>
+          <span class="nm">${esc(c.it.nome || "Saída")}<small>${esc(dinheiro(num(c.it.valor)))}${c.it.vence ? ` · vence ${esc(dataCurta(c.it.vence))}` : ""}${c.marca === "nao" ? " · não paguei" : ""}</small>
+            <button type="button" class="quit" data-quitar="${esc(c.base)}" data-q="${l.data}">${quit[c.base] === l.data ? "Quitada aqui · desfazer" : "Marcar quitada"}</button></span>
           <button type="button" class="mk sim" data-marca="sim" data-q="${l.data}" data-chave="${esc(c.chave)}" aria-pressed="${c.marca === "sim"}" aria-label="Paguei ${esc(c.it.nome || "")}">✓</button>
           <button type="button" class="mk nao" data-marca="nao" data-q="${l.data}" data-chave="${esc(c.chave)}" aria-pressed="${c.marca === "nao"}" aria-label="Não paguei ${esc(c.it.nome || "")}">✗</button>
         </div>`).join("") : '<p class="vazio">Nenhuma conta nesta quinzena.</p>'}</div>
-      <p class="dest-q">✓ paguei · ✗ não paguei (não conta como saída). Toque de novo para desmarcar.</p>`;
+      <p class="dest-q">✓ paguei · ✗ não paguei (não conta como saída) · <b>Marcar quitada</b>: a conta some das próximas quinzenas.</p>`;
+  }
+  function destinoTxt(l) {
+    const r = contaQ(l);
+    if (!r.feito) return `Meta desta quinzena: guardar/investir ${dinheiro(r.meta)}.`;
+    return r.feito >= r.meta - 0.5 ? `Meta batida ✓ Você separou ${dinheiro(r.feito)}.` : `Faltam ${dinheiro(r.meta - r.feito)} para a meta.`;
+  }
+  // Atualiza os números do painel sem recriar os campos.
+  function preencherQ(l) {
+    const card = document.getElementById("q-" + l.data);
+    if (!card || !card.querySelector(".res-q")) return;
+    const r = contaQ(l), set = (k, v, ruim) => { const e = card.querySelector(`[data-v="${k}"]`); if (e) { e.textContent = v; e.className = ruim ? "neg" : ""; } };
+    set("contas", dinheiro(l.saiContas)); set("meta", dinheiro(r.meta)); set("livre", sinal(r.livre), r.livre < 0); set("final", sinal(r.final), r.final < 0);
+    card.querySelector('[data-v="destino"]').textContent = destinoTxt(l);
+  }
+
+  // Se repetir todas as quinzenas: média do que você separou (guardei + investi), ou do que o plano guarda.
+  function renderProjecao(p) {
+    const L = p.linhas, feitas = L.filter(l => l.guardei + l.investi > 0);
+    const base = feitas.length ? feitas.reduce((t, l) => t + l.guardei + l.investi, 0) / feitas.length : (L.length ? L.reduce((t, l) => t + l.guardar, 0) / L.length : 0);
+    const porAno = estado.config.freq === "dia1e16" ? 24 : 26, taxa = num(estado.config.rendimento) / 100;
+    const r = Math.pow(1 + taxa, 1 / porAno) - 1;
+    const fv = n => r > 0 ? base * (Math.pow(1 + r, n) - 1) / r : base * n;
+    $("proj-base").textContent = feitas.length
+      ? `Com a média do que você separou (guardei + investi) em ${feitas.length} quinzena${feitas.length > 1 ? "s" : ""}: ${dinheiro(base)} por quinzena.`
+      : `Ainda sem valores em "Guardei" e "Investi". Usando o que o plano guarda em média: ${dinheiro(base)} por quinzena.`;
+    $("proj-g").innerHTML = [3, 6, 12].map(m => { const n = Math.round(m * porAno / 12); return `<div><small>Em ${m} meses</small><b>${esc(dinheiro(fv(n)))}</b><small>${n} quinzenas${taxa > 0 ? ` · ${esc(dinheiro(fv(n) - base * n))} de rendimento` : ""}</small></div>`; }).join("");
+    if (document.activeElement !== $("proj-rend")) $("proj-rend").value = estado.config.rendimento || "";
   }
 
   function renderQuinzenasKpis(p) {
@@ -908,10 +960,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       <div class="card q${a.feito ? " feita" : ""}" id="q-${l.data}">
         <div class="q-resumo">
           <div class="data"><b>${esc(dataLonga(l.data))}</b><small>${nDoMes[l.data]}ª quinzena de ${MES_L[Number(l.data.slice(5, 7)) - 1]}</small>${l.data <= hoje && resumoQ(l).nFalta ? `<div><span class="tag saque">falta pagar ${esc(dinheiro(resumoQ(l).falta))}</span></div>` : ""}${l.data === atual ? '<div><span class="tag agora">agora</span></div>' : ""}${l.real ? '<div data-tag-real><span class="tag">valores reais</span></div>' : ""}${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
-          <div class="c"><small>Entrada</small><b data-s="ent"></b></div>
-          <div class="c"><small>Total que sai</small><b data-s="sai"></b></div>
-          <div class="c"><small data-s="gl"></small><b data-s="gd"></b></div>
-          <div class="c"><small>Saldo projetado</small><b data-s="saldo"></b></div>
+          <div class="c"><small>Recebi</small><b data-s="ent"></b></div>
+          <div class="c"><small>Sobra final</small><b data-s="final"></b></div>
+          <div class="c"><small>Saldo do ano</small><b data-s="saldo"></b></div>
           <div class="acomp">
             <button class="btn btn-claro btn-mini" data-abrir="${l.data}" aria-expanded="${aberta}">${aberta ? "Fechar" : "Abrir contas"}</button>
             <label><input type="checkbox" data-feito="${l.data}" ${a.feito ? "checked" : ""}> Concluída</label>
@@ -929,6 +980,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     }).join("")}</div></details>`;
     }).join("") : '<div class="card vazio">Nenhuma quinzena aqui.</div>';
     atualizarCards(p);
+    renderProjecao(p);
   }
 
   // Atualiza só os números dos cards, sem recriar os campos (o cursor não sai do lugar).
@@ -937,10 +989,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       const c = document.getElementById("q-" + l.data);
       if (!c) continue;
       c.querySelector('[data-s="ent"]').textContent = dinheiro(l.ent);
-      c.querySelector('[data-s="sai"]').textContent = dinheiro(l.sai);
-      c.querySelector('[data-s="gl"]').textContent = l.guardar >= 0 ? "Guardar" : "Tirar da poupança";
-      const gd = c.querySelector('[data-s="gd"]');
-      gd.textContent = sinal(l.guardar); gd.className = l.guardar < 0 ? "neg" : "";
+      const fn = c.querySelector('[data-s="final"]'), f = contaQ(l).final;
+      fn.textContent = sinal(f); fn.className = f < 0 ? "neg" : "";
+      preencherQ(l);
       const sd = c.querySelector('[data-s="saldo"]');
       sd.textContent = dinheiro(l.saldo); sd.className = l.saldo < 0 ? "neg" : "";
     }
@@ -969,11 +1020,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     alterou();
     const p = projetar(estado);
     renderGeral(p);
-    if (recriar) renderQuinzenas(p); else { atualizarCards(p); renderQuinzenasKpis(p); }
+    if (recriar) renderQuinzenas(p); else { atualizarCards(p); renderQuinzenasKpis(p); renderProjecao(p); }
   }
 
   $("lista-q").addEventListener("click", e => {
-    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset],[data-marca]");
+    const t = e.target.closest("[data-abrir],[data-q-add],[data-q-del],[data-q-reset],[data-marca],[data-quitar],[data-salvar]");
     if (!t) return;
     if (t.dataset.abrir) {
       const d = t.dataset.abrir;
@@ -981,7 +1032,12 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       return renderQuinzenas(projetar(estado));
     }
     if (!pronto) return;
-    if (t.dataset.marca) {
+    if (t.hasAttribute("data-salvar")) return salvarAgora();
+    if (t.dataset.quitar !== undefined) {
+      const q = { ...(estado.quitadas || {}) }, n = t.dataset.quitar;
+      if (q[n]) delete q[n]; else q[n] = t.dataset.q;
+      estado.quitadas = q;
+    } else if (t.dataset.marca) {
       const a = { ...(estado.acomp[t.dataset.q] || {}) }, k = t.dataset.chave, v = t.dataset.marca === "sim" ? true : "nao";
       a.pagos = { ...(a.pagos || {}) };
       if (a.pagos[k] === v) delete a.pagos[k]; else a.pagos[k] = v;
@@ -1003,15 +1059,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     const t = e.target;
     if (t.dataset.qv) {
       if (!pronto) return;
-      estado.acomp[t.dataset.qv] = { ...(estado.acomp[t.dataset.qv] || {}), [t.dataset.campo]: t.value === "" ? 0 : num(t.value) };
-      depoisDeMudar(false);
-      const l = projetar(estado).linhas.find(x => x.data === t.dataset.qv), card = document.getElementById("q-" + t.dataset.qv);
-      if (l && card) {
-        const so = card.querySelector('[data-v="sobrou"]'), sobra = l.ent - l.sai;
-        so.textContent = sinal(sobra); so.className = sobra < 0 ? "neg" : "";
-        card.querySelector('[data-v="destino"]').textContent = destinoTxt(l);
-      }
-      return;
+      const a = { ...(estado.acomp[t.dataset.qv] || {}) };
+      if (t.dataset.campo === "recebi" && t.value === "") delete a.recebi; // vazio = volta ao valor do plano
+      else a[t.dataset.campo] = t.value === "" ? 0 : num(t.value);
+      estado.acomp[t.dataset.qv] = a;
+      return depoisDeMudar(false); // atualizarCards recalcula o painel desta quinzena
     }
     if (!t.dataset.q || !pronto) return;
     const it = itensReais(t.dataset.q)[Number(t.dataset.j)];
@@ -1185,7 +1237,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   /* ================= Salvar ================= */
   let timer = null, gravando = false, pendente = false;
-  function statusSalvo(t) { $("salvo").textContent = t; $("salvo-fim").textContent = t; }
+  function statusSalvo(t) { $("salvo").textContent = t; $("salvo-fim").textContent = t; document.querySelectorAll("[data-salvo]").forEach(e => { e.textContent = t; }); }
   function alterou() {
     if (!pronto || !salvarEm) return;
     if (exemplo) { exemplo = false; $("aviso-exemplo").hidden = true; }
@@ -1193,12 +1245,18 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     clearTimeout(timer);
     timer = setTimeout(gravar, 700);
   }
-  $("btn-salvar").addEventListener("click", () => {
+  function salvarAgora() {
     if (!pronto || !salvarEm) return;
     if (exemplo) { exemplo = false; $("aviso-exemplo").hidden = true; }
     clearTimeout(timer);
     statusSalvo("Salvando…");
     gravar();
+  }
+  $("btn-salvar").addEventListener("click", salvarAgora);
+  $("proj-rend").addEventListener("input", e => {
+    if (!pronto) return;
+    estado.config.rendimento = e.target.value === "" ? 0 : num(e.target.value);
+    alterou(); renderProjecao(projetar(estado));
   });
   const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   async function gravar() {
