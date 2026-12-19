@@ -157,7 +157,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   .regra,.periodo,.side .rotulo{display:none}
   /* menu fixo embaixo, como no Instagram */
   .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;flex-direction:row;justify-content:space-around;gap:0;margin:0;
-    background:rgba(15,29,61,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #2e4176;
+    background:var(--marinho);border-top:1px solid #2e4176;transform:translateZ(0);will-change:transform;/* sem blur: no iPhone, fixo + blur demora a redesenhar */
     padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   .nav a{flex-direction:column;gap:3px;font-size:13px;padding:6px 18px;border-radius:12px;color:#aeb9d6}
   .nav a[aria-current=page]{background:transparent;color:var(--ouro)}
