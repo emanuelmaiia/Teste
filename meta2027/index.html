@@ -136,6 +136,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .un{position:relative;display:block}.un::before{content:attr(data-un);position:absolute;top:50%;transform:translateY(-50%);color:var(--suave);font-weight:600;pointer-events:none}
 .un.pre::before{left:11px}.un.pre input{padding-left:24px}.un.suf::before{right:11px}.un.suf input{padding-right:30px}
 .lab{display:none}
+.salvar-fim{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.salvar-fim .btn{min-width:160px;min-height:48px;font-size:16px}#salvo-fim{color:var(--suave);font-size:15px}
 .tab tr.calc td{padding:0 6px 12px;font-size:14px;color:var(--suave)}.calc b{color:var(--marinho)}
 .tab input,.tab select,.cfg input,.cfg select{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
 .tab input:focus,.tab select:focus,.cfg input:focus,.cfg select:focus{outline:2px solid var(--marinho3);outline-offset:-1px}
@@ -348,6 +349,10 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
             <span id="bk-confirma-txt"></span>
             <span class="row-b"><button type="button" class="btn btn-marinho btn-mini" id="bk-sim">Substituir meus dados</button><button type="button" class="btn btn-claro btn-mini" id="bk-nao">Cancelar</button></span>
           </div>
+        </div>
+        <div class="card bloco salvar-fim">
+          <button type="button" class="btn btn-ouro" id="btn-salvar">Salvar</button>
+          <span id="salvo-fim" role="status"></span>
         </div>
       </fieldset>
     </section>
@@ -969,7 +974,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   /* ================= Salvar ================= */
   let timer = null, gravando = false, pendente = false;
-  function statusSalvo(t) { $("salvo").textContent = t; }
+  function statusSalvo(t) { $("salvo").textContent = t; $("salvo-fim").textContent = t; }
   function alterou() {
     if (!pronto || !salvarEm) return;
     if (exemplo) { exemplo = false; $("aviso-exemplo").hidden = true; }
@@ -977,6 +982,13 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     clearTimeout(timer);
     timer = setTimeout(gravar, 700);
   }
+  $("btn-salvar").addEventListener("click", () => {
+    if (!pronto || !salvarEm) return;
+    if (exemplo) { exemplo = false; $("aviso-exemplo").hidden = true; }
+    clearTimeout(timer);
+    statusSalvo("Salvando…");
+    gravar();
+  });
   const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   async function gravar() {
     timer = null;
