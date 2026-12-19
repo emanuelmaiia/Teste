@@ -133,6 +133,10 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .tab{width:100%;border-collapse:collapse}
 .tab th{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--suave);text-align:left;font-weight:600;padding:0 6px 8px}
 .tab td{padding:4px 6px}
+.un{position:relative;display:block}.un::before{content:attr(data-un);position:absolute;top:50%;transform:translateY(-50%);color:var(--suave);font-weight:600;pointer-events:none}
+.un.pre::before{left:11px}.un.pre input{padding-left:24px}.un.suf::before{right:11px}.un.suf input{padding-right:30px}
+.lab{display:none}
+.tab tr.calc td{padding:0 6px 12px;font-size:14px;color:var(--suave)}.calc b{color:var(--marinho)}
 .tab input,.tab select,.cfg input,.cfg select{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
 .tab input:focus,.tab select:focus,.cfg input:focus,.cfg select:focus{outline:2px solid var(--marinho3);outline-offset:-1px}
 .x{border:0;background:transparent;color:var(--suave);font-size:18px;padding:6px 10px;border-radius:8px}
@@ -171,7 +175,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   .item input,.item select,.tab input,.tab select,.cfg input,.cfg select{font-size:16px}
   .kpis{grid-template-columns:1fr}
   .saldo-card .valor{font-size:44px}
-  .tab thead{display:none}.tab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--linha)}.tab td:first-child{grid-column:1/-1}
+  .tab thead{display:none}.tab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--linha)}.tab td:first-child{grid-column:1/-1}.lab{display:block;font-size:13px;color:var(--suave);margin:0 0 3px}.tab tr.calc{border-bottom:1px solid var(--linha);margin-top:-6px}.tab tr:has(+ tr.calc){border-bottom:0}
 }
 </style>
 </head>
@@ -317,13 +321,13 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
             <label>Você recebe
               <select data-cfg="freq"><option value="14dias">A cada 14 dias</option><option value="dia1e16">Dias 1 e 16</option></select>
             </label>
-            <label>Saldo guardado hoje ($)<input type="number" step="0.01" data-cfg="saldoInicial"></label>
-            <label>Meta para o fim do plano ($)<input type="number" step="1" min="0" data-cfg="meta"></label>
+            <label>Saldo guardado hoje<span class="un pre" data-un="$"><input type="number" step="0.01" inputmode="decimal" data-cfg="saldoInicial"></span></label>
+            <label>Meta para o fim do plano<span class="un pre" data-un="$"><input type="number" step="1" min="0" inputmode="decimal" data-cfg="meta"></span></label>
           </div>
         </div>
         <div class="card bloco"><h2>Quanto entra</h2><p>Salário e outras rendas. Use "De" e "Até" para valores que mudam no ano (ex.: salário de verão).</p><div id="t-entradas"></div></div>
         <div class="card bloco"><h2>Quanto sai</h2><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês.</p><div id="t-saidas"></div></div>
-        <div class="card bloco"><h2>Quanto você deve</h2><p>Cada dívida é paga no primeiro pagamento do mês até quitar. Juros é opcional (% ao mês).</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></div>
+        <div class="card bloco"><h2>Quanto você deve</h2><p>Coloque quanto deve hoje, quanto paga por mês e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></div>
         <div class="card bloco"><h2>Planos de juntar dinheiro</h2><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></div>
         <div class="card bloco"><h2>Gastos e entradas de uma vez</h2><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></div>
         <div class="card bloco">
@@ -823,20 +827,20 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   const MESES_OPC = [["quinzena", "Por quinzena"], ["mes", "Por mês"]];
   const TABELAS = {
     entradas: { novo: () => ({ nome: "", valor: 0, freq: "quinzena", de: "", ate: "" }), cols: [
-      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor ($)", tipo: "number" },
+      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
       { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
     saidas: { novo: () => ({ nome: "", valor: 0, freq: "mes", de: "", ate: "", cat: "Outros" }), cols: [
-      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor ($)", tipo: "number" },
+      { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" },
       { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }, { c: "de", t: "De (mês)", tipo: "month" }, { c: "ate", t: "Até (mês)", tipo: "month" }] },
     dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, juros: 0, inicio: "" }), cols: [
-      { c: "nome", t: "Dívida", tipo: "text" }, { c: "total", t: "Quanto deve ($)", tipo: "number" },
-      { c: "parcela", t: "Paga por mês ($)", tipo: "number" }, { c: "juros", t: "Juros (% ao mês)", tipo: "number" }, { c: "inicio", t: "1ª parcela (mês)", tipo: "month" }] },
+      { c: "nome", t: "Dívida", tipo: "text", ex: "Cartão Nubank" }, { c: "total", t: "Quanto deve hoje", tipo: "number", un: "$", ex: "7000" },
+      { c: "parcela", t: "Paga por mês", tipo: "number", un: "$", ex: "650" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
     metas: { novo: () => ({ nome: "", valor: 0, data: "" }), cols: [
-      { c: "nome", t: "Plano", tipo: "text" }, { c: "valor", t: "Juntar ($)", tipo: "number" }, { c: "data", t: "Até", tipo: "date" }] },
+      { c: "nome", t: "Plano", tipo: "text" }, { c: "valor", t: "Juntar", tipo: "number", un: "$", ex: "5000" }, { c: "data", t: "Até", tipo: "date" }] },
     eventos: { novo: () => ({ nome: "", tipo: "saida", valor: 0, data: "", cat: "Outros" }), cols: [
       { c: "nome", t: "O quê", tipo: "text" }, { c: "tipo", t: "Tipo", tipo: "select", opc: [["saida", "Sai"], ["entrada", "Entra"]] },
-      { c: "valor", t: "Valor ($)", tipo: "number" }, { c: "data", t: "Data", tipo: "date" },
+      { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" }, { c: "data", t: "Data", tipo: "date" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" }] }
   };
   const NUMERICOS = new Set(["valor", "total", "parcela", "juros"]);
@@ -847,12 +851,37 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     const corpo = linhas.map((item, i) => "<tr>" + def.cols.map(col => {
       const v = item[col.c] ?? col.padrao ?? "";
       const attrs = `data-k="${k}" data-i="${i}" data-c="${col.c}" aria-label="${esc(col.t)} (linha ${i + 1})"`;
-      if (col.tipo === "select") return `<td><select ${attrs}>${col.opc.map(([val, txt]) => `<option value="${val}"${v === val ? " selected" : ""}>${esc(txt)}</option>`).join("")}</select></td>`;
-      const extra = col.tipo === "number" ? ' step="0.01" inputmode="decimal"' : col.tipo === "text" ? ' maxlength="60"' : "";
-      return `<td><input type="${col.tipo}" value="${esc(v)}"${extra} ${attrs}></td>`;
-    }).join("") + `<td><button class="x" data-del="${k}" data-i="${i}" aria-label="Remover linha ${i + 1}">✕</button></td></tr>`).join("");
+      const lab = `<small class="lab" aria-hidden="true">${esc(col.t)}</small>`;
+      if (col.tipo === "select") return `<td>${lab}<select ${attrs}>${col.opc.map(([val, txt]) => `<option value="${val}"${v === val ? " selected" : ""}>${esc(txt)}</option>`).join("")}</select></td>`;
+      const extra = (col.tipo === "number" ? ' step="0.01" inputmode="decimal"' : col.tipo === "text" ? ' maxlength="60"' : "") + (col.ex ? ` placeholder="ex.: ${esc(col.ex)}"` : "");
+      const campo = `<input type="${col.tipo}" value="${esc(col.ex && !v ? "" : v)}"${extra} ${attrs}>`;
+      return `<td>${lab}${col.un ? `<span class="un ${col.un === "$" ? "pre" : "suf"}" data-un="${col.un}">${campo}</span>` : campo}</td>`;
+    }).join("") + `<td><button class="x" data-del="${k}" data-i="${i}" aria-label="Remover linha ${i + 1}">✕</button></td></tr>` +
+      (k === "dividas" ? `<tr class="calc"><td colspan="${def.cols.length + 1}" id="calc-${i}">${contaDivida(item)}</td></tr>` : "")).join("");
     $("t-" + k).innerHTML = (linhas.length ? `<table class="tab"><thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody></table>` : '<p class="vazio">Nada aqui ainda.</p>') +
       `<button class="btn btn-claro btn-mini" style="margin-top:10px" data-add="${k}">+ Adicionar</button>`;
+  }
+
+  // Quantas parcelas faltam e quando termina, pagando sempre o mesmo valor por mês.
+  function simularDivida(total, parcela, juros) {
+    let saldo = num(total), n = 0, pago = 0;
+    const r = num(juros) / 100, p = num(parcela);
+    if (saldo <= 0 || p <= 0 || p <= saldo * r) return null; // sem parcela, ou a parcela não cobre os juros
+    while (saldo > 0.005 && n < 600) { saldo += saldo * r; const pg = Math.min(p, saldo); saldo -= pg; pago += pg; n++; }
+    return { n, pago, juros: pago - num(total) };
+  }
+  function contaDivida(d) {
+    const t = num(d.total), p = num(d.parcela);
+    if (!t || !p) return "Preencha quanto deve e quanto paga por mês para ver quando termina.";
+    const s = simularDivida(t, p, d.juros);
+    if (!s) return '<b class="neg">Essa parcela não cobre nem os juros: a dívida não acaba. Aumente o valor por mês.</b>';
+    let fim = "";
+    if (/^\d{4}-\d{2}$/.test(d.inicio || "")) {
+      const [a, m] = d.inicio.split("-").map(Number), k = a * 12 + m - 1 + s.n - 1;
+      fim = ` · termina em <b>${MES[k % 12]}/${Math.floor(k / 12)}</b>`;
+    }
+    const ult = s.pago - p * (s.n - 1);
+    return `≈ <b>${s.n} parcela${s.n > 1 ? "s" : ""}</b> de ${esc(dinheiro(p))}${s.n > 1 && Math.abs(ult - p) > 1 ? ` (a última de ${esc(dinheiro(ult))})` : ""}${fim} · total pago <b>${esc(dinheiro(s.pago))}</b>${s.juros > 1 ? `, sendo ${esc(dinheiro(s.juros))} de juros` : ""}`;
   }
 
   function renderResumos(p) {
@@ -882,6 +911,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     } else if (t.dataset.k) {
       const item = estado[t.dataset.k][Number(t.dataset.i)];
       item[t.dataset.c] = NUMERICOS.has(t.dataset.c) ? (t.value === "" ? 0 : num(t.value)) : t.value;
+      if (t.dataset.k === "dividas") $("calc-" + t.dataset.i).innerHTML = contaDivida(item);
     } else return;
     alterou();
     const p = projetar(estado);
@@ -1111,7 +1141,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   // exposto só para o teste automático do cálculo
-  window.__meu2027 = { projetar, gerarPeriodos, parcelaPara, normalizar };
+  window.__meu2027 = { simularDivida, projetar, gerarPeriodos, parcelaPara, normalizar };
   iniciar();
 })();
 </script>
