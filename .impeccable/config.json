@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "italic-serif-display",
+        "value": "*",
+        "files": [
+          "meta2027/index.html"
+        ],
+        "createdAt": "2026-12-19T04:33:27.588Z",
+        "reason": "user requested matching reference app style (plano-progress-path.lovable.app), which uses this"
+      },
+      {
+        "rule": "hero-eyebrow-chip",
+        "value": "*",
+        "files": [
+          "meta2027/index.html"
+        ],
+        "createdAt": "2026-12-19T04:33:27.594Z",
+        "reason": "user requested matching reference app style (plano-progress-path.lovable.app), which uses this"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "meta2027/index.html"
+        ],
+        "createdAt": "2026-12-19T04:33:27.600Z",
+        "reason": "user requested matching reference app style (plano-progress-path.lovable.app), which uses this"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "meta2027/index.html"
+        ],
+        "createdAt": "2026-12-19T04:39:40.352Z",
+        "reason": "user requested matching reference app style (plano-progress-path.lovable.app), which uses this"
+      }
+    ]
+  }
+}
