@@ -277,7 +277,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
           <a class="btn btn-ouro" href="#quinzenas" style="text-decoration:none;display:inline-block">Acompanhar meu plano →</a>
         </div>
         <div class="saldo-card">
-          <div class="rotulo">Saldo no fim do plano</div>
+          <div class="rotulo">Guardado no fim do plano</div>
           <div class="valor" id="saldo-final"></div>
           <div class="mini" id="saldo-final-data"></div>
           <div style="display:flex;justify-content:space-between;margin-top:22px;font-size:13px"><span id="meta-lbl"></span><b style="color:var(--ouro)" id="meta-pct"></b></div>
@@ -289,7 +289,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       <div class="kpis">
         <div class="card kpi"><div class="cab">Entradas previstas <span class="icb">↧</span></div><div class="valor" id="k-ent"></div><small id="k-ent-s"></small></div>
         <div class="card kpi"><div class="cab">Dívidas a pagar no plano <span class="icb">↯</span></div><div class="valor" id="k-div"></div><small id="k-div-s"></small></div>
-        <div class="card kpi"><div class="cab">Seu saldo acompanhado <span class="icb">✓</span></div><div class="valor" id="k-real"></div><small id="k-real-s"></small></div>
+        <div class="card kpi"><div class="cab">Na mão pra gastar <span class="icb">✓</span></div><div class="valor" id="k-real"></div><small id="k-real-s"></small></div>
       </div>
 
       <div class="duas">
@@ -351,8 +351,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         <p>Toque no mês, depois em <b>Abrir contas</b>. Lance o que recebeu e as contas que pagou (nada entra sozinho), e veja quanto pode gastar.</p>
       </div>
       <div class="kpis">
-        <div class="card kpi"><div class="cab">Quinzenas concluídas</div><div class="valor" id="q-feitas"></div><small id="q-feitas-s"></small></div>
-        <div class="card kpi"><div class="cab">Saldo real acompanhado</div><div class="valor" id="q-real"></div><small id="q-real-s"></small></div>
+        <div class="card kpi"><div class="cab">Guardado pra meta</div><div class="valor" id="q-feitas"></div><small id="q-feitas-s"></small></div>
+        <div class="card kpi"><div class="cab">Na mão pra gastar</div><div class="valor" id="q-real"></div><small id="q-real-s"></small></div>
         <div class="card kpi"><div class="cab">Previsão no fim</div><div class="valor" id="q-prev"></div><small id="q-prev-s"></small></div>
       </div>
       <div class="card proj">
@@ -619,9 +619,14 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   function acompanhamento(s, linhas) {
-    let real = num(s.config.saldoInicial), feitas = 0;
-    for (const l of linhas) if ((s.acomp[l.data] || {}).feito) { feitas++; real += l.guardar; }
-    return { real, feitas };
+    // juntei = só o que você guardou e investiu (é o que conta pra meta); naMao = o que sobrou pra gastar
+    let feitas = 0, juntei = num(s.config.saldoInicial), naMao = 0, hoje = hojeISO();
+    for (const l of linhas) {
+      if ((s.acomp[l.data] || {}).feito) feitas++;
+      juntei += l.guardei + l.investi;
+      if (l.lancou && l.data <= hoje) naMao += contaQ(l).final; // quinzena futura ainda não é dinheiro na mão
+    }
+    return { feitas, juntei, naMao };
   }
 
   // Parcela mensal que quita um saldo em n meses com juros j (% ao mês).
@@ -641,15 +646,19 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     $("fim-lbl").textContent = dataValida(c.fim) ? mesAno(c.fim).toUpperCase() : "";
     $("mapa-lbl").textContent = dataValida(c.inicio) && dataValida(c.fim) ? `Seu mapa de ${mesAno(c.inicio)} a ${mesAno(c.fim)}` : "Defina as datas em Planejar";
 
-    $("saldo-final").textContent = dinheiro(p.saldoFinal);
-    $("saldo-final-data").textContent = fimLinha ? `Projeção para ${dataLonga(fimLinha.data)}` : "Sem quinzenas no período";
-    const pct = meta > 0 ? Math.max(0, p.saldoFinal / meta * 100) : 0;
-    $("meta-lbl").textContent = meta > 0 ? `Meta de ${dinheiro(meta)}` : "Sem meta definida";
+    // guardado no fim = o que já lançou + a meta % do salário nas quinzenas ainda sem lançamento (concluída sem guardar conta 0)
+    const pG = num(c.pGuardar ?? 20) / 100;
+    const guardadoFim = num(c.saldoInicial) + L.reduce((t, l) => t + (l.guardei + l.investi || ((estado.acomp[l.data] || {}).feito ? 0 : l.ent * pG)), 0);
+    $("saldo-final").textContent = dinheiro(guardadoFim);
+    $("saldo-final-data").textContent = fimLinha ? `Guardado até ${dataLonga(fimLinha.data)}, se guardar ${Math.round(pG * 100)}% em cada quinzena` : "Sem quinzenas no período";
+    const ac = acompanhamento(estado, L);
+    const pct = meta > 0 ? Math.max(0, ac.juntei / meta * 100) : 0;
+    $("meta-lbl").textContent = meta > 0 ? `Guardado pra meta: ${dinheiro(ac.juntei)} de ${dinheiro(meta)}` : "Sem meta definida";
     $("meta-pct").textContent = meta > 0 ? pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "";
     $("meta-barra").style.width = Math.min(100, pct) + "%";
     $("meta-falta").textContent = meta <= 0 ? "Defina uma meta em Planejar." :
-      p.saldoFinal >= meta ? `Você passa a meta em ${dinheiro(p.saldoFinal - meta)}.` :
-      `Faltam ${dinheiro(meta - p.saldoFinal)} para a meta.`;
+      ac.juntei >= meta ? `Meta batida! Passou ${dinheiro(ac.juntei - meta)}.` :
+      `Faltam ${dinheiro(meta - ac.juntei)}. Conta só o que você lança em Guardei e Investi.`;
 
     const totEnt = L.reduce((a, l) => a + l.ent, 0);
     const totDiv = p.dividas.reduce((a, d) => a + d.pago, 0);
@@ -659,9 +668,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     $("k-div").textContent = dinheiro(totDiv);
     $("k-div-s").textContent = !p.dividas.length ? "Nenhuma dívida cadastrada" :
       restante > 0.5 ? `Ainda sobram ${dinheiro(restante)} no fim do plano` : "Todas quitadas dentro do plano";
-    const ac = acompanhamento(estado, L);
-    $("k-real").textContent = dinheiro(ac.real);
-    $("k-real-s").textContent = ac.feitas ? `${ac.feitas} de ${L.length} quinzenas registradas` : "Comece pela primeira quinzena";
+    $("k-real").textContent = dinheiro(ac.naMao);
+    $("k-real-s").textContent = "O que sobrou das quinzenas. Não conta pra meta";
 
     renderGrafico(p);
 
@@ -956,10 +964,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   function renderQuinzenasKpis(p) {
     const L = p.linhas, ac = acompanhamento(estado, L);
-    $("q-feitas").textContent = `${ac.feitas}/${L.length}`;
-    $("q-feitas-s").textContent = L.length ? `${Math.round(ac.feitas / L.length * 100)}% do plano` : "";
-    $("q-real").textContent = dinheiro(ac.real);
-    $("q-real-s").textContent = "Saldo de hoje + as quinzenas concluídas";
+    const meta = num(estado.config.meta);
+    $("q-feitas").textContent = dinheiro(ac.juntei);
+    $("q-feitas-s").textContent = meta > 0 ? `Guardei + Investi · ${Math.round(Math.max(0, ac.juntei) / meta * 100)}% de ${dinheiro(meta)}, faltam ${dinheiro(Math.max(0, meta - ac.juntei))}` : "Guardei + Investi";
+    $("q-real").textContent = dinheiro(ac.naMao);
+    $("q-real-s").textContent = "O que sobrou das quinzenas, pra comida e imprevistos. Não conta pra meta";
     $("q-prev").textContent = dinheiro(p.saldoFinal);
     $("q-prev-s").textContent = L.length ? `Em ${dataLonga(L[L.length - 1].data)}` : "";
   }
