@@ -192,7 +192,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   .item input,.item select,.tab input,.tab select,.cfg input,.cfg select{font-size:16px}
   .kpis{grid-template-columns:1fr}
   .saldo-card .valor{font-size:44px}
-  .tab thead{display:none}.tab tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--linha)}.tab td:first-child{grid-column:1/-1}.lab{display:block;font-size:13px;color:var(--suave);margin:0 0 3px}.tab tr.calc{border-bottom:1px solid var(--linha);margin-top:-6px}.tab tr:has(+ tr.calc){border-bottom:0}
+  .tab thead{display:none}.tab tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:10px 0;border-bottom:1px solid var(--linha)}.tab td:first-child{grid-column:1/-1}.lab{display:block;font-size:13px;color:var(--suave);margin:0 0 3px}.tab tr.calc{border-bottom:1px solid var(--linha);margin-top:-6px}.tab tr:has(+ tr.calc){border-bottom:0}
 }
 </style>
 </head>
@@ -360,7 +360,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         </details>
         <details class="card bloco"><summary><h2>Quanto entra</h2></summary><p>Salário e outras rendas. O valor vale para todas as quinzenas. Se numa quinzena entrar mais ou menos, ajuste em Quinzenas › Editar valores.</p><div id="t-entradas"></div></details>
         <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês. Se numa quinzena gastar diferente, ajuste em Quinzenas › Editar valores.</p><div id="t-saidas"></div></details>
-        <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, quanto paga por mês e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, o valor da parcela, se paga por mês ou por quinzena, e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
         <details class="card bloco"><summary><h2>Planos de juntar dinheiro</h2></summary><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></details>
         <details class="card bloco"><summary><h2>Gastos e entradas de uma vez</h2></summary><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></details>
         <details class="card bloco">
@@ -491,7 +491,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
   function projetar(s) {
     const datas = gerarPeriodos(s.config);
-    const dividas = s.dividas.map(d => ({ nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), inicio: d.inicio || "", pago: 0, quitada: null }));
+    const dividas = s.dividas.map(d => ({ nome: d.nome || "Dívida", saldo: num(d.total), juros: num(d.juros), parcela: num(d.parcela), quinzenal: d.freq === "quinzena", inicio: d.inicio || "", pago: 0, quitada: null }));
     let saldo = num(s.config.saldoInicial);
     const linhas = [];
     datas.forEach((data, i) => {
@@ -509,10 +509,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         plano.push({ tipo: entra ? "entrada" : "saida", nome: ev.nome || "Evento", valor: num(ev.valor), onde: "", cat: entra ? "Extra" : (ev.cat || "Outros") });
         tags.push({ txt: ev.nome || "Evento", saque: !entra });
       }
-      if (primeiroDoMes) {
-        for (const d of dividas) {
+      for (const d of dividas) {
+        if (!primeiroDoMes && !d.quinzenal) continue;
+        {
           if (d.saldo <= 0.005 || (d.inicio && anoMes(data) < d.inicio)) continue;
-          d.saldo *= 1 + d.juros / 100;
+          if (primeiroDoMes) d.saldo *= 1 + d.juros / 100; // juros são ao mês
           const pg = Math.min(d.parcela, d.saldo);
           d.saldo -= pg; d.pago += pg;
           if (pg > 0) plano.push({ tipo: "saida", nome: `Parcela ${d.nome}`, valor: pg, onde: "", cat: "Dívida" });
@@ -730,10 +731,10 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         const inicio = d.inicio || anoMes(L[0] ? L[0].data : "");
         const n = meses.filter(l => anoMes(l.data) >= inicio).length;
         const orig = estado.dividas.find(x => (x.nome || "Dívida") === d.nome);
-        const nova = parcelaPara(num(orig && orig.total), d.juros, n);
-        dicas.push({ ruim: true, t: `${d.nome} não quita até o fim do plano (faltam ${dinheiro(d.saldo)}). Com parcela de ${dinheiro(Math.ceil(nova))} por mês ela quita a tempo.` });
+        const nova = parcelaPara(num(orig && orig.total), d.juros, n) / (d.quinzenal ? 2 : 1);
+        dicas.push({ ruim: true, t: `${d.nome} não quita até o fim do plano (faltam ${dinheiro(d.saldo)}). Com parcela de ${dinheiro(Math.ceil(nova))} por ${d.quinzenal ? "quinzena" : "mês"} ela quita a tempo.` });
       }
-      if (d.juros > 0 && d.parcela > 0 && d.parcela <= num((estado.dividas.find(x => (x.nome || "Dívida") === d.nome) || {}).total) * d.juros / 100) dicas.push({ ruim: true, t: `A parcela de ${d.nome} não cobre nem os juros. A dívida cresce todo mês.` });
+      if (d.juros > 0 && d.parcela > 0 && d.parcela * (d.quinzenal ? 2 : 1) <= num((estado.dividas.find(x => (x.nome || "Dívida") === d.nome) || {}).total) * d.juros / 100) dicas.push({ ruim: true, t: `A parcela de ${d.nome} não cobre nem os juros. A dívida cresce todo mês.` });
     }
     const comJuros = p.dividas.filter(d => d.juros > 0).sort((a, b) => b.juros - a.juros);
     if (comJuros.length >= 1 && p.dividas.length >= 2) dicas.push({ t: `Sobrou dinheiro? Coloque primeiro em ${comJuros[0].nome}, que tem o maior juros (${comJuros[0].juros.toLocaleString("pt-BR")}% ao mês). Cada $1 ali rende mais que em qualquer poupança.` });
@@ -915,9 +916,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       { c: "nome", t: "Nome", tipo: "text" }, { c: "valor", t: "Valor", tipo: "number", un: "$", ex: "2000" },
       { c: "cat", t: "Categoria", tipo: "select", opc: CATS_SAI.map(c => [c, c]), padrao: "Outros" },
       { c: "freq", t: "Frequência", tipo: "select", opc: MESES_OPC }] },
-    dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, juros: 0, inicio: "" }), cols: [
+    dividas: { novo: () => ({ nome: "", total: 0, parcela: 0, freq: "mes", juros: 0, inicio: "" }), cols: [
       { c: "nome", t: "Dívida", tipo: "text", ex: "Cartão Nubank" }, { c: "total", t: "Quanto deve hoje", tipo: "number", un: "$", ex: "7000" },
-      { c: "parcela", t: "Paga por mês", tipo: "number", un: "$", ex: "650" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
+      { c: "parcela", t: "Valor da parcela", tipo: "number", un: "$", ex: "650" }, { c: "freq", t: "Paga", tipo: "select", opc: [["mes", "Por mês"], ["quinzena", "Por quinzena"]], padrao: "mes" }, { c: "juros", t: "Juros ao mês", tipo: "number", un: "%", ex: "1,5" }, { c: "inicio", t: "Começa a pagar em", tipo: "month" }] },
     metas: { novo: () => ({ nome: "", valor: 0, data: "" }), cols: [
       { c: "nome", t: "Plano", tipo: "text" }, { c: "valor", t: "Juntar", tipo: "number", un: "$", ex: "5000" }, { c: "data", t: "Até", tipo: "date" }] },
     eventos: { novo: () => ({ nome: "", tipo: "saida", valor: 0, data: "", cat: "Outros" }), cols: [
@@ -944,26 +945,28 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       `<button class="btn btn-claro btn-mini" style="margin-top:10px" data-add="${k}">+ Adicionar</button>`;
   }
 
-  // Quantas parcelas faltam e quando termina, pagando sempre o mesmo valor por mês.
-  function simularDivida(total, parcela, juros) {
+  // Quantas parcelas faltam e quando termina, pagando sempre o mesmo valor (por mês ou por quinzena; juros ao mês).
+  // shortcut: por quinzena conta 2 parcelas por mês; quem recebe a cada 14 dias tem 2 meses no ano com 3, então termina um pouco antes
+  function simularDivida(total, parcela, juros, quinzenal) {
     let saldo = num(total), n = 0, pago = 0;
-    const r = num(juros) / 100, p = num(parcela);
-    if (saldo <= 0 || p <= 0 || p <= saldo * r) return null; // sem parcela, ou a parcela não cobre os juros
-    while (saldo > 0.005 && n < 600) { saldo += saldo * r; const pg = Math.min(p, saldo); saldo -= pg; pago += pg; n++; }
-    return { n, pago, juros: pago - num(total) };
+    const r = num(juros) / 100, p = num(parcela), porMes = quinzenal ? 2 : 1;
+    if (saldo <= 0 || p <= 0 || p * porMes <= saldo * r) return null; // sem parcela, ou o que paga no mês não cobre os juros
+    while (saldo > 0.005 && n < 1200) { if (n % porMes === 0) saldo += saldo * r; const pg = Math.min(p, saldo); saldo -= pg; pago += pg; n++; }
+    return { n, meses: Math.ceil(n / porMes), pago, juros: pago - num(total) };
   }
   function contaDivida(d) {
     const t = num(d.total), p = num(d.parcela);
-    if (!t || !p) return "Preencha quanto deve e quanto paga por mês para ver quando termina.";
-    const s = simularDivida(t, p, d.juros);
-    if (!s) return '<b class="neg">Essa parcela não cobre nem os juros: a dívida não acaba. Aumente o valor por mês.</b>';
+    const q = d.freq === "quinzena";
+    if (!t || !p) return "Preencha quanto deve e o valor da parcela para ver quando termina.";
+    const s = simularDivida(t, p, d.juros, q);
+    if (!s) return '<b class="neg">Essa parcela não cobre nem os juros: a dívida não acaba. Aumente o valor da parcela.</b>';
     let periodo = "Escolha o mês em que começa a pagar para ver até quando vai. ";
     if (/^\d{4}-\d{2}$/.test(d.inicio || "")) {
-      const [a, m] = d.inicio.split("-").map(Number), k = a * 12 + m - 1 + s.n - 1;
+      const [a, m] = d.inicio.split("-").map(Number), k = a * 12 + m - 1 + s.meses - 1;
       periodo = `Paga de <b>${MES[m - 1]}/${a}</b> até <b>${MES[k % 12]}/${Math.floor(k / 12)}</b> · `;
     }
     const ult = s.pago - p * (s.n - 1);
-    return `${periodo}<b>${s.n} parcela${s.n > 1 ? "s" : ""}</b> de ${esc(dinheiro(p))}${s.n > 1 && Math.abs(ult - p) > 1 ? ` (a última de ${esc(dinheiro(ult))})` : ""} · total pago <b>${esc(dinheiro(s.pago))}</b>${s.juros > 1 ? `, sendo ${esc(dinheiro(s.juros))} de juros` : ""}`;
+    return `${periodo}<b>${s.n} parcela${s.n > 1 ? "s" : ""}${q ? (s.n > 1 ? " quinzenais" : " quinzenal") : ""}</b> de ${esc(dinheiro(p))}${s.n > 1 && Math.abs(ult - p) > 1 ? ` (a última de ${esc(dinheiro(ult))})` : ""} · total pago <b>${esc(dinheiro(s.pago))}</b>${s.juros > 1 ? `, sendo ${esc(dinheiro(s.juros))} de juros` : ""}`;
   }
 
   function renderResumos(p) {
