@@ -112,6 +112,13 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .q .c b{font-size:16px}
 .neg{color:var(--ruim)}
 .q .acomp{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+details.mes{margin-bottom:12px}
+details.mes > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--marinho);color:#fff;border-radius:16px;padding:14px 18px;min-height:56px}
+details.mes > summary::-webkit-details-marker{display:none}
+details.mes > summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--ouro);border-bottom:2.5px solid var(--ouro);transform:rotate(45deg);margin-top:-5px;flex:none}
+details.mes[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
+.mes-t{flex:1;min-width:0}.mes-t small,.mes-falta{display:block}.mes-falta{font-style:normal;color:var(--ouro);font-weight:600;font-size:14px;margin-top:2px}.mes-t b{display:block;font:600 19px/1.2 var(--titulo)}.mes-t small{color:#c3cce3;font-size:14px}
+details.mes[open] > .lista-q{margin-top:10px}
 .q-det{border-top:1px solid var(--linha);margin-top:16px;padding-top:14px}
 .tiles-q{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .tiles-q div{background:#f4f1e7;border-radius:12px;padding:10px 12px}.tiles-q small{display:block;font-size:13px;color:var(--suave)}.tiles-q b{font-size:17px}
@@ -789,8 +796,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   /* ================= Render: quinzenas ================= */
-  let filtro = "todas", proxData = null, abrirData = null, abriuAtual = false;
-  const abertas = new Set(), editando = new Set();
+  let filtro = "todas", proxData = null, abrirData = null, abriuAtual = false, abriuMes = false;
+  const abertas = new Set(), editando = new Set(), mesesAbertos = new Set();
 
   function opcoes(lista, v) {
     const l = !v || lista.includes(v) ? lista : [...lista, v];
@@ -857,12 +864,26 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     if (!abriuAtual && atual) { abertas.add(atual); abriuAtual = true; }
     const lista = p.linhas.map((l, i) => ({ l, i, a: estado.acomp[l.data] || {} }))
       .filter(({ a }) => filtro === "todas" || (filtro === "feitas" ? a.feito : !a.feito));
-    $("lista-q").innerHTML = lista.length ? lista.map(({ l, i, a }) => {
+    // número da quinzena dentro do mês: 1ª, 2ª (e 3ª nos meses com três pagamentos)
+    const nDoMes = {}, totMes = {};
+    for (const l of p.linhas) { const m = anoMes(l.data); totMes[m] = (totMes[m] || 0) + 1; nDoMes[l.data] = totMes[m]; }
+    if (!abriuMes && atual) { mesesAbertos.add(anoMes(atual)); abriuMes = true; }
+    if (abrirData) mesesAbertos.add(anoMes(abrirData));
+    const porMes = [];
+    for (const x of lista) { const m = anoMes(x.l.data); if (!porMes.length || porMes[porMes.length - 1].m !== m) porMes.push({ m, itens: [] }); porMes[porMes.length - 1].itens.push(x); }
+    $("lista-q").innerHTML = lista.length ? porMes.map(({ m, itens }) => {
+      const doMes = p.linhas.filter(l => anoMes(l.data) === m);
+      const soma = k => doMes.reduce((t, l) => t + l[k], 0);
+      const falta = doMes.filter(l => l.data <= hoje).reduce((t, l) => t + resumoQ(l).falta, 0);
+      const [a, mm] = m.split("-").map(Number), nome = MES_L[mm - 1];
+      return `<details class="mes"${mesesAbertos.has(m) ? " open" : ""} data-mes="${m}">
+        <summary><span class="mes-t"><b>${nome[0].toUpperCase() + nome.slice(1)} de ${a}</b><small>${totMes[m]} quinzena${totMes[m] > 1 ? "s" : ""} · entra ${esc(dinheiro(soma("ent")))} · sai ${esc(dinheiro(soma("sai")))} · ${soma("guardar") >= 0 ? "guarda" : "tira"} ${esc(dinheiro(Math.abs(soma("guardar"))))}</small>${falta > 0 ? `<em class="mes-falta">Falta pagar ${esc(dinheiro(falta))}</em>` : ""}</span></summary>
+        <div class="lista-q">${itens.map(({ l, i, a }) => {
       const aberta = abertas.has(l.data);
       return `
       <div class="card q${a.feito ? " feita" : ""}" id="q-${l.data}">
         <div class="q-resumo">
-          <div class="data"><b>${esc(dataLonga(l.data))}</b><small>Quinzena ${i + 1}</small>${l.data <= hoje && resumoQ(l).nFalta ? `<div><span class="tag saque">falta pagar ${esc(dinheiro(resumoQ(l).falta))}</span></div>` : ""}${l.data === atual ? '<div><span class="tag agora">agora</span></div>' : ""}${l.real ? '<div data-tag-real><span class="tag">valores reais</span></div>' : ""}${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
+          <div class="data"><b>${esc(dataLonga(l.data))}</b><small>${nDoMes[l.data]}ª quinzena de ${MES_L[Number(l.data.slice(5, 7)) - 1]}</small>${l.data <= hoje && resumoQ(l).nFalta ? `<div><span class="tag saque">falta pagar ${esc(dinheiro(resumoQ(l).falta))}</span></div>` : ""}${l.data === atual ? '<div><span class="tag agora">agora</span></div>' : ""}${l.real ? '<div data-tag-real><span class="tag">valores reais</span></div>' : ""}${l.tags.map(t => `<div><span class="tag${t.saque ? " saque" : ""}">${esc(t.txt)}</span></div>`).join("")}</div>
           <div class="c"><small>Entrada</small><b data-s="ent"></b></div>
           <div class="c"><small>Total que sai</small><b data-s="sai"></b></div>
           <div class="c"><small data-s="gl"></small><b data-s="gd"></b></div>
@@ -881,6 +902,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
           </details>
         </div>` : ""}
       </div>`;
+    }).join("")}</div></details>`;
     }).join("") : '<div class="card vazio">Nenhuma quinzena aqui.</div>';
     atualizarCards(p);
   }
@@ -966,8 +988,9 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   });
 
   $("lista-q").addEventListener("toggle", e => {
-    const d = e.target.dataset && e.target.dataset.editar;
+    const d = e.target.dataset && e.target.dataset.editar, m = e.target.dataset && e.target.dataset.mes;
     if (d) { if (e.target.open) editando.add(d); else editando.delete(d); }
+    if (m) { if (e.target.open) mesesAbertos.add(m); else mesesAbertos.delete(m); }
   }, true);
 
   $("lista-q").addEventListener("change", e => {
