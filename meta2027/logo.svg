@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b4180"/><stop offset="1" stop-color="#0f1d3d"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#g)"/>
+  <g transform="translate(512 470) scale(22) translate(-12 -12)" fill="none" stroke="#e8c15a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 3h12l4 6-10 12L2 9Z" fill="#e8c15a" fill-opacity=".14"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/>
+  </g>
+  <text x="512" y="880" text-anchor="middle" font-family="Sora, Manrope, Arial, sans-serif" font-weight="700" font-size="150" fill="#e8c15a" letter-spacing="4">2027</text>
+</svg>
