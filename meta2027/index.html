@@ -136,6 +136,22 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .un{position:relative;display:block}.un::before{content:attr(data-un);position:absolute;top:50%;transform:translateY(-50%);color:var(--suave);font-weight:600;pointer-events:none}
 .un.pre::before{left:11px}.un.pre input{padding-left:24px}.un.suf::before{right:11px}.un.suf input{padding-right:30px}
 .lab{display:none}
+details.bloco > summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+details.bloco > summary::-webkit-details-marker{display:none}
+details.bloco > summary::after{content:"";width:10px;height:10px;border-right:2.5px solid var(--marinho);border-bottom:2.5px solid var(--marinho);transform:rotate(45deg);margin:-6px 6px 0 0;flex:none;transition:transform .2s}
+details.bloco[open] > summary::after{transform:rotate(-135deg);margin-top:4px}
+details.bloco[open] > summary{margin-bottom:6px}
+details.bloco > summary h2{margin:0}
+@media (prefers-reduced-motion:reduce){details.bloco > summary::after{transition:none}}
+.div-l{padding:10px 0;border-bottom:1px solid var(--linha)}.div-l:last-of-type{border-bottom:0}
+.div-cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.div-cab b{font-size:16px}.div-cab span{font-size:14px;color:var(--suave)}
+.div-barra{position:relative;height:12px;background:#efece2;border-radius:99px;margin:8px 0 6px}
+.div-barra i{display:block;height:100%;border-radius:99px;background:var(--marinho3);max-width:100%}
+.div-barra i.mal{background:#c0563f}.div-barra i.bom{background:#3f8f5f}
+.div-barra em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--marinho);border-radius:2px}
+.div-st{font-size:14px;color:var(--suave)}.div-st.mal{color:#a5412c;font-weight:600}.div-st.bom{color:#2f7a4c;font-weight:600}
+.div-veredito{font:600 18px/1.3 var(--titulo);margin:0 0 6px}
 .salvar-fim{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.salvar-fim .btn{min-width:160px;min-height:48px;font-size:16px}#salvo-fim{color:var(--suave);font-size:15px}
 .tab tr.calc td{padding:0 6px 12px;font-size:14px;color:var(--suave)}.calc b{color:var(--marinho)}
 .tab input,.tab select,.cfg input,.cfg select{width:100%;padding:9px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
@@ -262,6 +278,11 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       <div class="secao-t">
         <div><div class="rotulo">Para onde vai seu dinheiro</div><h2>Cada saída tem um destino.</h2></div>
       </div>
+      <div class="secao-t">
+        <div><div class="rotulo">Divisão do salário</div><h2>Cada salário com um destino.</h2></div>
+      </div>
+      <div class="card" style="margin-bottom:22px"><div id="divisao"></div><p class="nota">Mude as porcentagens em Planejar › Divisão do salário.</p></div>
+
       <div class="card"><p id="gastos-sub" style="color:var(--suave);margin:0 0 14px;font-size:13px"></p><div id="gastos"></div></div>
 
       <div class="secao-t">
@@ -313,8 +334,8 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
         <p>Tudo aqui é editável e é salvo sozinho. As outras telas se atualizam na hora.</p>
       </div>
       <fieldset id="plan-campos" style="border:0;padding:0;margin:0" disabled>
-        <div class="card bloco">
-          <h2>Configuração</h2>
+        <details class="card bloco">
+          <summary><h2>Configuração</h2></summary>
           <p>Quando o plano começa, quando termina e quanto você já tem hoje.</p>
           <div class="cfg">
             <label>Primeiro pagamento<input type="date" data-cfg="inicio"></label>
@@ -325,14 +346,25 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
             <label>Saldo guardado hoje<span class="un pre" data-un="$"><input type="number" step="0.01" inputmode="decimal" data-cfg="saldoInicial"></span></label>
             <label>Meta para o fim do plano<span class="un pre" data-un="$"><input type="number" step="1" min="0" inputmode="decimal" data-cfg="meta"></span></label>
           </div>
-        </div>
-        <div class="card bloco"><h2>Quanto entra</h2><p>Salário e outras rendas. Use "De" e "Até" para valores que mudam no ano (ex.: salário de verão).</p><div id="t-entradas"></div></div>
-        <div class="card bloco"><h2>Quanto sai</h2><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês.</p><div id="t-saidas"></div></div>
-        <div class="card bloco"><h2>Quanto você deve</h2><p>Coloque quanto deve hoje, quanto paga por mês e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></div>
-        <div class="card bloco"><h2>Planos de juntar dinheiro</h2><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></div>
-        <div class="card bloco"><h2>Gastos e entradas de uma vez</h2><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></div>
-        <div class="card bloco">
-          <h2>Seus dados</h2>
+        </details>
+        <details class="card bloco">
+          <summary><h2>Divisão do salário</h2></summary>
+          <p>Quanto de cada salário vai para cada coisa. Mude as porcentagens do jeito que fizer sentido pra você: a soma deve dar 100%.</p>
+          <div class="cfg">
+            <label>Essencial (casa, mercado, contas)<span class="un suf" data-un="%"><input type="number" step="1" min="0" max="100" inputmode="decimal" data-cfg="pEss"></span></label>
+            <label>Dívidas<span class="un suf" data-un="%"><input type="number" step="1" min="0" max="100" inputmode="decimal" data-cfg="pDiv"></span></label>
+            <label>Pra você (lazer, compras)<span class="un suf" data-un="%"><input type="number" step="1" min="0" max="100" inputmode="decimal" data-cfg="pVoce"></span></label>
+            <label>Guardar<span class="un suf" data-un="%"><input type="number" step="1" min="0" max="100" inputmode="decimal" data-cfg="pGuardar"></span></label>
+          </div>
+          <div id="divisao-plan" style="margin-top:16px"></div>
+        </details>
+        <details class="card bloco"><summary><h2>Quanto entra</h2></summary><p>Salário e outras rendas. Use "De" e "Até" para valores que mudam no ano (ex.: salário de verão).</p><div id="t-entradas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto sai</h2></summary><p>Gastos fixos. "Por mês" é cobrado no primeiro pagamento de cada mês.</p><div id="t-saidas"></div></details>
+        <details class="card bloco"><summary><h2>Quanto você deve</h2></summary><p>Coloque quanto deve hoje, quanto paga por mês e o mês em que começa a pagar. Embaixo de cada uma aparece quantas parcelas faltam e quando termina. Juros é opcional: se não souber, deixe vazio.</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></details>
+        <details class="card bloco"><summary><h2>Planos de juntar dinheiro</h2></summary><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></details>
+        <details class="card bloco"><summary><h2>Gastos e entradas de uma vez</h2></summary><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></details>
+        <details class="card bloco">
+          <summary><h2>Seus dados</h2></summary>
           <p id="dados-onde"></p>
           <div class="row-b">
             <button type="button" class="btn btn-marinho btn-mini" id="bk-baixar">Baixar backup</button>
@@ -349,7 +381,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
             <span id="bk-confirma-txt"></span>
             <span class="row-b"><button type="button" class="btn btn-marinho btn-mini" id="bk-sim">Substituir meus dados</button><button type="button" class="btn btn-claro btn-mini" id="bk-nao">Cancelar</button></span>
           </div>
-        </div>
+        </details>
         <div class="card bloco salvar-fim">
           <button type="button" class="btn btn-ouro" id="btn-salvar">Salvar</button>
           <span id="salvo-fim" role="status"></span>
@@ -366,7 +398,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   /* ================= Dados ================= */
   const VAZIO = () => ({
     versao: 1,
-    config: { inicio: "2026-12-19", fim: "2027-12-31", freq: "14dias", saldoInicial: 0, meta: 25000 },
+    config: { inicio: "2026-12-19", fim: "2027-12-31", freq: "14dias", saldoInicial: 0, meta: 25000, pEss: 50, pDiv: 15, pVoce: 15, pGuardar: 20 },
     entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}, ultimoBackup: ""
   });
   const EXEMPLO = () => ({
@@ -566,6 +598,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
 
     renderMarcos(p);
     renderGastos(p);
+    renderDivisao(p);
     renderDicas(p);
 
     const extra100 = p.saldoFinal + 100 * L.length;
@@ -641,6 +674,51 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     const reais = p.linhas.filter(l => l.real).length;
     $("gastos-sub").textContent = reais ? `Plano do ano, já com os valores reais de ${reais} quinzena(s).` : "Plano do ano. Quando você registrar os valores reais nas quinzenas, isto se ajusta sozinho.";
     $("gastos").innerHTML = lista.length ? lista.map(([c, v]) => `<div class="gasto"><span>${esc(c)}</span><div class="barra-g"><i style="width:${(v / lista[0][1] * 100).toFixed(1)}%"></i></div><b>${esc(dinheiro(v))}</b><small>${Math.round(v / total * 100)}%</small></div>`).join("") : '<p class="vazio">Sem saídas no plano.</p>';
+  }
+
+  // Divisão do salário: em que "pote" cai cada categoria de saída
+  const PCTS = [
+    { k: "pEss", t: "Essencial", cats: ["Moradia", "Alimentação", "Transporte", "Contas", "Saúde", "Família"] },
+    { k: "pDiv", t: "Dívidas", cats: ["Dívida"] },
+    { k: "pVoce", t: "Pra você", cats: ["Lazer", "Compras", "Outros"] },
+    { k: "pGuardar", t: "Guardar", guardar: true }
+  ];
+  function calcDivisao(p) {
+    let ent = 0; const pote = { pEss: 0, pDiv: 0, pVoce: 0 };
+    for (const l of p.linhas) for (const it of l.itens) {
+      if (it.tipo === "entrada") { ent += num(it.valor); continue; }
+      const alvo = PCTS.find(x => x.cats && x.cats.includes(it.cat || "Outros"));
+      if (alvo) pote[alvo.k] += num(it.valor); // "Investimento" não entra em pote nenhum: conta como guardar
+    }
+    const n = p.linhas.length || 1, c = estado.config;
+    const linhas = PCTS.map(x => {
+      const real = x.guardar ? ent - pote.pEss - pote.pDiv - pote.pVoce : pote[x.k];
+      const ideal = num(c[x.k]);
+      const pct = ent > 0 ? real / ent * 100 : 0;
+      const dif = pct - ideal; // guardar: abaixo é ruim; os outros: acima é ruim
+      const st = Math.abs(dif) <= 2 ? "ok" : (x.guardar ? dif > 0 : dif < 0) ? "bom" : "mal";
+      return { ...x, ideal, pct, porQ: real / n, idealQ: ent / n * ideal / 100, st, dif };
+    });
+    return { entQ: ent / n, linhas, soma: PCTS.reduce((a, x) => a + num(c[x.k]), 0) };
+  }
+  function htmlDivisao(p) {
+    const d = calcDivisao(p);
+    if (d.entQ <= 0) return '<p class="vazio">Cadastre quanto entra em Planejar para ver a divisão.</p>';
+    const mal = d.linhas.filter(l => l.st === "mal");
+    const ver = mal.length ? `Atenção em ${mal.map(l => l.t.toLowerCase()).join(" e ")}.` : "Seu dinheiro está fluindo ✓";
+    const soma = Math.round(d.soma) !== 100 ? `<p class="div-st mal">Suas porcentagens somam ${Math.round(d.soma)}%. Ajuste para dar 100%.</p>` : "";
+    return `<p class="div-veredito">${esc(ver)}</p><p class="div-st" style="margin:0 0 6px">Em média entram <b>${esc(dinheiro(d.entQ))}</b> por quinzena. A linha escura marca o seu alvo.</p>${soma}` +
+      d.linhas.map(l => {
+        const txt = l.st === "ok" ? "Dentro do alvo" : l.guardar ? (l.st === "bom" ? `Guardando ${Math.round(l.dif)} pontos a mais que o alvo` : `Faltam ${esc(dinheiro(l.idealQ - l.porQ))} por quinzena pra chegar no alvo`) : (l.st === "mal" ? `Passa ${esc(dinheiro(l.porQ - l.idealQ))} por quinzena do alvo` : `Abaixo do alvo, sobra ${esc(dinheiro(l.idealQ - l.porQ))} por quinzena`);
+        return `<div class="div-l"><div class="div-cab"><b>${esc(l.t)}</b><span>alvo ${Math.round(l.ideal)}% = ${esc(dinheiro(l.idealQ))} · seu plano <b>${Math.round(l.pct)}%</b> = ${esc(dinheiro(l.porQ))}</span></div>` +
+          `<div class="div-barra"><i class="${l.st === "ok" ? "" : l.st}" style="width:${Math.max(0, Math.min(100, l.pct)).toFixed(1)}%"></i><em style="left:calc(${Math.min(100, l.ideal).toFixed(1)}% - 1.5px)"></em></div>` +
+          `<div class="div-st ${l.st === "ok" ? "" : l.st}">${txt}</div></div>`;
+      }).join("");
+  }
+  function renderDivisao(p) {
+    const h = htmlDivisao(p);
+    $("divisao").innerHTML = h;
+    $("divisao-plan").innerHTML = h;
   }
 
   function renderDicas(p) {
@@ -912,7 +990,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     const t = e.target;
     if (t.dataset.cfg) {
       const k = t.dataset.cfg;
-      estado.config[k] = k === "saldoInicial" || k === "meta" ? (t.value === "" ? 0 : num(t.value)) : t.value;
+      estado.config[k] = k === "saldoInicial" || k === "meta" || PCTS.some(x => x.k === k) ? (t.value === "" ? 0 : num(t.value)) : t.value;
     } else if (t.dataset.k) {
       const item = estado[t.dataset.k][Number(t.dataset.i)];
       item[t.dataset.c] = NUMERICOS.has(t.dataset.c) ? (t.value === "" ? 0 : num(t.value)) : t.value;
@@ -1153,7 +1231,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
   }
 
   // exposto só para o teste automático do cálculo
-  window.__meu2027 = { simularDivida, projetar, gerarPeriodos, parcelaPara, normalizar };
+  window.__meu2027 = { simularDivida, calcDivisao, projetar, gerarPeriodos, parcelaPara, normalizar };
   iniciar();
 })();
 </script>
