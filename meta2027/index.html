@@ -141,6 +141,9 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .resumo{margin-top:12px;font-size:13px;color:var(--suave);display:grid;gap:4px}
 .resumo b{color:var(--texto)}
 .vazio{color:var(--suave);font-size:14px;padding:6px}
+.row-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bk-texto{width:100%;min-height:90px;margin:8px 0;padding:10px;border:1px solid var(--linha);border-radius:10px;font:12px/1.4 ui-monospace,monospace}
+details.colar summary{cursor:pointer;font-size:13px;color:var(--suave);margin-top:12px}
 [hidden]{display:none!important}
 @media (max-width:1100px){
   .hero{grid-template-columns:1fr}.duas{grid-template-columns:1fr}
@@ -321,6 +324,25 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
         <div class="card bloco"><h2>Quanto você deve</h2><p>Cada dívida é paga no primeiro pagamento do mês até quitar. Juros é opcional (% ao mês).</p><div id="t-dividas"></div><div class="resumo" id="r-dividas"></div></div>
         <div class="card bloco"><h2>Planos de juntar dinheiro</h2><p>Quanto quer ter guardado e até quando. O app mostra se o plano chega lá e quanto falta por quinzena.</p><div id="t-metas"></div><div class="resumo" id="r-metas"></div></div>
         <div class="card bloco"><h2>Gastos e entradas de uma vez</h2><p>Compras grandes, viagens, 13º, restituição: o que acontece uma vez só.</p><div id="t-eventos"></div></div>
+        <div class="card bloco">
+          <h2>Seus dados</h2>
+          <p id="dados-onde"></p>
+          <div class="row-b">
+            <button type="button" class="btn btn-marinho btn-mini" id="bk-baixar">Baixar backup</button>
+            <button type="button" class="btn btn-claro btn-mini" id="bk-copiar">Copiar backup</button>
+            <label class="btn btn-claro btn-mini" style="cursor:pointer">Restaurar de um arquivo<input type="file" id="bk-arquivo" accept="application/json,.json" hidden></label>
+          </div>
+          <div class="resumo" id="bk-status" role="status"></div>
+          <details class="colar">
+            <summary>Restaurar colando o texto do backup</summary>
+            <textarea class="bk-texto" id="bk-texto" placeholder="Cole aqui o texto que você copiou"></textarea>
+            <button type="button" class="btn btn-claro btn-mini" id="bk-colar">Restaurar este texto</button>
+          </details>
+          <div class="aviso" id="bk-confirma" style="margin:12px 0 0" hidden>
+            <span id="bk-confirma-txt"></span>
+            <span class="row-b"><button type="button" class="btn btn-marinho btn-mini" id="bk-sim">Substituir meus dados</button><button type="button" class="btn btn-claro btn-mini" id="bk-nao">Cancelar</button></span>
+          </div>
+        </div>
       </fieldset>
     </section>
   </main>
@@ -334,7 +356,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
   const VAZIO = () => ({
     versao: 1,
     config: { inicio: "2026-12-19", fim: "2027-12-31", freq: "14dias", saldoInicial: 0, meta: 25000 },
-    entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}
+    entradas: [], saidas: [], dividas: [], metas: [], eventos: [], acomp: {}, ultimoBackup: ""
   });
   const EXEMPLO = () => ({
     ...VAZIO(),
@@ -375,7 +397,8 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
       config: { ...base.config, ...(o.config || {}) },
       entradas: lista("entradas"), saidas: lista("saidas"), dividas: lista("dividas"),
       metas: lista("metas"), eventos: lista("eventos"),
-      acomp: o.acomp && typeof o.acomp === "object" ? { ...o.acomp } : {}
+      acomp: o.acomp && typeof o.acomp === "object" ? { ...o.acomp } : {},
+      ultimoBackup: typeof o.ultimoBackup === "string" ? o.ultimoBackup : ""
     };
   }
 
@@ -640,6 +663,8 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
       const reserva = L.length ? (totSai / L.length) * 2 * 3 : 0;
       if (reserva > 0) dicas.push({ t: `Antes de investir, mantenha uma reserva de emergência de uns 3 meses de gastos: cerca de ${dinheiro(reserva)} no seu caso.` });
     }
+    if (!exemplo && (!estado.ultimoBackup || (paraData(hojeISO()) - paraData(estado.ultimoBackup)) / DIA > 30))
+      dicas.push({ t: estado.ultimoBackup ? `Seu último backup foi em ${dataCurta(estado.ultimoBackup)}. Faça um novo em Planejar › Seus dados.` : "Faça um backup dos seus dados em Planejar › Seus dados. Leva 5 segundos e protege o seu ano." });
     if (!dicas.length) dicas.push({ t: "Preencha suas entradas e saídas em Planejar para eu sugerir ajustes." });
     $("dicas").innerHTML = dicas.map(d => `<div class="dica${d.ruim ? " ruim" : ""}"><span aria-hidden="true">${d.ruim ? "⚠" : "💡"}</span><div>${esc(d.t)}</div></div>`).join("");
   }
@@ -843,6 +868,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
     document.querySelectorAll("[data-cfg]").forEach(el => { el.value = c[el.dataset.cfg] ?? ""; });
     Object.keys(TABELAS).forEach(renderTabela);
     renderResumos(projetar(estado));
+    renderBackupInfo();
   }
 
   const plan = $("v-planejar");
@@ -873,7 +899,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 
   /* ================= Navegação ================= */
   const VIEWS = ["geral", "quinzenas", "planejar"];
-  function mostrar() {
+  function mostrar(semRolar) {
     const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "geral";
     document.querySelectorAll("[data-pane]").forEach(s => { s.hidden = s.dataset.pane !== v; });
     document.querySelectorAll(".nav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -881,9 +907,9 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
     if (v === "planejar") renderPlanejar();
     const alvo = v === "quinzenas" && abrirData && document.getElementById("q-" + abrirData);
     abrirData = null;
-    if (alvo) alvo.scrollIntoView({ block: "start" }); else window.scrollTo(0, 0);
+    if (alvo) alvo.scrollIntoView({ block: "start" }); else if (!semRolar) window.scrollTo(0, 0);
   }
-  window.addEventListener("hashchange", mostrar);
+  window.addEventListener("hashchange", () => mostrar());
   $("p-reg").addEventListener("click", () => {
     if (!proxData) return;
     abertas.add(proxData);
@@ -919,12 +945,14 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
     clearTimeout(timer);
     timer = setTimeout(gravar, 700);
   }
+  const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   async function gravar() {
+    timer = null;
     if (gravando) { pendente = true; return; }
     gravando = true;
     try {
       await salvarEm(JSON.parse(JSON.stringify(estado)));
-      statusSalvo(modoLocal ? "Salvo neste navegador" : "Salvo na sua conta ✓");
+      statusSalvo((modoLocal ? "Salvo neste navegador " : "Salvo na sua conta ✓ ") + hora());
     } catch (e) {
       statusSalvo("Não salvou. Tente de novo.");
     } finally {
@@ -956,8 +984,105 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
     if (location.hash.slice(1) === "planejar") renderPlanejar();
   }
 
+  /* ================= Outros aparelhos ================= */
+  const estavel = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, c) => (o[c] = x[c], o), {}) : x);
+  let remoto = null;
+  function aoMudarRemoto(s) {
+    if (!pronto || modoLocal || !s.exists) return;
+    if (s.metadata && (s.metadata.fromCache || s.metadata.hasPendingWrites)) return;
+    if (timer || gravando) return; // há uma edição deste aparelho a caminho: ela é a mais nova
+    const novo = normalizar(s.data());
+    if (estavel(novo) === estavel(estado)) return; // é o eco do nosso próprio salvamento
+    remoto = novo;
+    aplicarRemoto();
+  }
+  function aplicarRemoto() {
+    if (!remoto) return;
+    const foco = document.activeElement;
+    if (foco && foco.matches && foco.matches("main input, main select, main textarea")) return; // espera você sair do campo
+    estado = remoto; remoto = null; exemplo = false;
+    $("aviso-exemplo").hidden = true;
+    renderGeral(projetar(estado));
+    mostrar(true);
+    statusSalvo("Atualizado de outro aparelho ✓ " + hora());
+  }
+  document.addEventListener("focusout", () => setTimeout(aplicarRemoto, 0));
+
+  /* ================= Backup ================= */
+  let dl = null, backupPendente = null;
+  const textoBackup = () => JSON.stringify({ app: "meu2027", exportadoEm: new Date().toISOString(), dados: estado }, null, 2);
+  function renderBackupInfo() {
+    $("dados-onde").textContent = modoLocal
+      ? "Agora seus dados estão salvos só neste navegador. Faça backup com frequência."
+      : "Seus dados ficam salvos na sua conta Claude e só você vê. Abra este app logado na mesma conta, em qualquer aparelho. O backup é uma segurança a mais.";
+    if ($("bk-status").dataset.msg !== "1") $("bk-status").textContent = estado.ultimoBackup ? `Último backup: ${dataLonga(estado.ultimoBackup)}.` : "Você ainda não fez nenhum backup.";
+    $("bk-baixar").hidden = !dl && !!window.claude;
+  }
+  function bkMsg(t) { const el = $("bk-status"); el.textContent = t; el.dataset.msg = "1"; setTimeout(() => { el.dataset.msg = ""; }, 8000); }
+  function marcarBackup() {
+    estado.ultimoBackup = hojeISO();
+    alterou();
+    renderGeral(projetar(estado));
+  }
+  function lerBackup(texto, origem) {
+    try {
+      const j = JSON.parse(texto);
+      const dados = j && j.dados ? j.dados : j;
+      if (!dados || typeof dados !== "object" || !dados.config || !Array.isArray(dados.entradas)) throw new Error("formato");
+      backupPendente = normalizar(dados);
+      const quando = j.exportadoEm && dataValida(String(j.exportadoEm).slice(0, 10)) ? dataLonga(String(j.exportadoEm).slice(0, 10)) : "data desconhecida";
+      $("bk-confirma-txt").textContent = `Backup de ${quando} (${origem}). Ele substitui todos os dados atuais.`;
+      $("bk-confirma").hidden = false;
+    } catch (e) {
+      bkMsg("Isto não é um backup do Meu 2027. Confira o arquivo ou o texto.");
+    }
+  }
+  $("bk-baixar").addEventListener("click", async () => {
+    if (!pronto) return;
+    const nome = `meu2027-backup-${hojeISO()}.json`;
+    const blob = new Blob([textoBackup()], { type: "application/json" });
+    try {
+      if (dl) await dl.save({ filename: nome, data: blob });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+      marcarBackup();
+      bkMsg(`Backup salvo: ${nome}. Guarde num lugar seguro (Google Drive, e-mail, WhatsApp para você mesmo).`);
+    } catch (e) {
+      bkMsg("O download não foi concluído. Use Copiar backup e cole num lugar seguro.");
+    }
+  });
+  $("bk-copiar").addEventListener("click", async () => {
+    if (!pronto) return;
+    try {
+      await navigator.clipboard.writeText(textoBackup());
+      marcarBackup();
+      bkMsg("Backup copiado. Cole num lugar seguro: uma conversa sua no WhatsApp, um e-mail ou suas notas.");
+    } catch (e) {
+      bkMsg("Não consegui copiar neste aparelho. Tente Baixar backup.");
+    }
+  });
+  $("bk-arquivo").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) lerBackup(await f.text(), "arquivo " + f.name);
+  });
+  $("bk-colar").addEventListener("click", () => { if ($("bk-texto").value.trim()) lerBackup($("bk-texto").value, "texto colado"); });
+  $("bk-sim").addEventListener("click", () => {
+    if (!backupPendente || !pronto) return;
+    estado = backupPendente;
+    backupPendente = null;
+    exemplo = false;
+    $("bk-confirma").hidden = true;
+    $("bk-texto").value = "";
+    alterou();
+    renderTudo();
+    bkMsg("Backup restaurado.");
+  });
+  $("bk-nao").addEventListener("click", () => { backupPendente = null; $("bk-confirma").hidden = true; });
+
   async function iniciar() {
     renderTudo();
+    if (window.claude && typeof window.claude.use === "function")
+      Promise.resolve(window.claude.use("downloads")).then(d => { dl = d || null; if (location.hash === "#planejar") renderBackupInfo(); }).catch(() => {});
     if (!(window.claude && typeof window.claude.use === "function")) return usarLocal("Seus dados ficam salvos só neste navegador. Abra pelo Claude para salvar na sua conta.");
     const limite = new Promise(r => setTimeout(() => r("tempo"), 10000));
     const carregar = (async () => {
@@ -965,16 +1090,18 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
       if (!db || !user) return null;
       const id = await user.id();
       const ref = db.doc(`data/users/${id}/plano`);
+      // uma assinatura só, aberta enquanto a página estiver aberta: a 1ª leitura carrega, as próximas trazem mudanças de outro aparelho
       const snap = await new Promise((res, rej) => {
-        let parar = null, fim = false;
-        const pronto = s => { if (fim) return; if (s.exists || !s.metadata || !s.metadata.fromCache) { fim = true; if (parar) parar(); res(s); } };
-        parar = ref.onSnapshot(pronto, err => { if (!fim) { fim = true; if (parar) parar(); rej(err); } });
-        if (fim && parar) parar();
+        let primeiro = true;
+        ref.onSnapshot(s => {
+          if (primeiro) { if (s.exists || !s.metadata || !s.metadata.fromCache) { primeiro = false; res(s); } return; }
+          aoMudarRemoto(s);
+        }, err => { if (primeiro) { primeiro = false; rej(err); } });
       });
       return { ref, snap };
     })().catch(() => null);
     const r = await Promise.race([carregar, limite]);
-    if (!r || r === "tempo") return usarLocal("Não consegui acessar sua conta agora. Por enquanto, seus dados ficam salvos só neste navegador.");
+    if (!r || r === "tempo") return usarLocal("Não consegui acessar sua conta agora. Recarregue a página antes de editar: o que você mudar agora fica só neste navegador e não aparece nos outros aparelhos.");
     if (r.snap.exists) { estado = normalizar(r.snap.data()); exemplo = false; }
     salvarEm = obj => r.ref.set(obj);
     statusSalvo(exemplo ? "Ainda não salvo" : "Salvo na sua conta ✓");
