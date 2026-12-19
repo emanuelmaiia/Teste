@@ -41,6 +41,7 @@ main{padding:40px 48px 60px;max-width:1240px;width:100%}
 .topo .rotulo{color:var(--suave)}
 .topo p{margin:4px 0 0;font-size:14px}
 .salvo{font-size:13px;color:var(--suave);border:1px solid var(--linha);border-radius:999px;padding:8px 14px;background:var(--card)}
+#carregando{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;background:var(--marinho);color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:92vw;text-align:center}#carregando[hidden]{display:none}
 .aviso{background:#fff4d6;border:1px solid #f0d48a;color:#5a4410;border-radius:16px;padding:12px 16px;margin-bottom:20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .aviso[hidden]{display:none}
 .btn{border:0;border-radius:14px;padding:12px 20px;font-weight:600}
@@ -259,6 +260,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       <button class="btn btn-claro btn-mini" id="zerar">Começar do zero</button>
     </div>
     <div class="aviso" id="aviso-armazenamento" hidden></div>
+    <div id="carregando" role="status">Carregando seus dados… espere um instante antes de editar.</div>
 
     <!-- VISÃO GERAL -->
     <section id="v-geral" data-pane="geral">
@@ -1053,7 +1055,7 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
       if (abertas.has(d)) abertas.delete(d); else abertas.add(d);
       return renderQuinzenas(projetar(estado));
     }
-    if (!pronto) return;
+    if (!pronto) return avisarCarregando();
     if (t.hasAttribute("data-salvar")) return salvarAgora();
     if (t.dataset.pagar) {
       const it = itensReais(t.dataset.pagar)[Number(t.dataset.j)];
@@ -1310,8 +1312,10 @@ details.colar summary{cursor:pointer;font-size:14px;color:var(--suave);margin-to
     ficarPronto();
   }
 
+  function avisarCarregando() { const el = $("carregando"); el.animate([{ opacity: .3 }, { opacity: 1 }], 400); }
   function ficarPronto() {
     pronto = true;
+    $("carregando").hidden = true;
     $("plan-campos").disabled = false;
     renderTudo();
     if (location.hash.slice(1) === "planejar") renderPlanejar();
